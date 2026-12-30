@@ -144,3 +144,17 @@ Learned on a three minute film with 37 shots (23 December 2026).
   which shot has `"passed": false` before changing anything.
 - **Split the work by what is seen.** A small picture in the corner of a slide can stay in EEVEE on the laptop at about a frame a
   second. Send the shots that fill the screen to [a rented GPU](../blender-cloud-studio.md).
+
+## One talking face in front of a still camera: render each pose once
+
+When the camera and the light don't move and only the face does, many frames are the same picture. Name each still by its
+pose (mouth, lids, eyes, brow and head), render each pose once and put the film together from the stills. Draw falling snow,
+frost or anything else continuous over them in 2D.
+
+A 94 second film at 30 frames a second had the character in view for about 2,550 frames and needed 1,729 stills, at about 2
+seconds each (Cycles, 24 samples). A line that moves in time costs only the poses not seen before. Render every 64th frame
+first, then every 16th, 4th and the rest, and skip files that exist. A sheet of the whole film is ready after a few
+minutes, and a restart needs no bookkeeping.
+
+It stops working when the camera or light moves, or when cloth or hair keeps swinging after the body stops. Round the angles of
+the head and eyes to steps, or nearly every frame is a new pose.

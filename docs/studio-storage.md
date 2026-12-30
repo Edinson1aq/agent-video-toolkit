@@ -204,6 +204,11 @@ verified archive and record its ID privately. Use a documented supplement for
 additional paths. When a file changes at an existing path, save a new version to
 avoid conflicting restores.
 
+**Clear built scenes as you go.** Each Blender `check` or `render` writes a `scene.blend` of 37 to 47 MB in its output folder. In 19
+project folders (17.2 GB) there were 104 of them, 3.55 GB, and one question about a table layout had left nine. The spec
+builds them again, so reuse one output folder while trying things, or delete the scene once its sheet is made. Keep a scene
+that was edited by hand or that a later step opens. The same goes for trial fits: 47 tries of one fit took 1 GB.
+
 **Test recovery against the live files.** Archive verification checks what was saved.
 It can succeed even when a newer film is missing. In one test over 9,000 files matched
 but a later movie was missing. Restoring a saved supplement closed the gap.

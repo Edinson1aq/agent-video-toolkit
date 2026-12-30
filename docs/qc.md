@@ -95,6 +95,14 @@ tablet mockup the same way). It's reported separately, as info, without the over
 it on purpose: the video can't fix the product's colours, but it's worth knowing where the UI is hard to read.
 `data-qc-ignore` skips an element. About 10s to bundle, then ~0.15s a sample.
 
+## The last frame of a scene
+
+A layout check can pass while a command is still typing when its scene ends. One episode passed 200 layout samples that way.
+Look at a still from the last frame of each scene, in every format you deliver: the samples covered only the landscape one.
+
+A scene can also ask an embedded clip for a frame that isn't there. A 4,410 frame sequence over a 4,409 frame video failed in
+playback and looked like a browser fault. Compare the clip's frame count with the sequence, at the playback rate in use, first.
+
 ## Sound effects on generated movement
 
 A sound laid over a generated clip (a sneeze over an LTX face, a thud when a jacket lands) is placed at a frame by

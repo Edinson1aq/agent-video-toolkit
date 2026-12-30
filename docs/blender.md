@@ -89,6 +89,7 @@ the scene, and no shot spec setting covers it yet. The page says so.
 
 | For | Read |
 |-----|------|
+| Making a character from front, side and back drawings | [From four drawn views](blender/discoveries/drawn-views.md) |
 | A generated character folds, clips or walks with crossed knees | [Check the fit and movement](blender/discoveries/character-fit.md) |
 | A generated face needs a closer match to its description | [Read the face](blender/discoveries/character-fit.md#read-a-generated-face), [balance the eyes](blender/discoveries/character-fit.md#a-forward-gaze-on-painted-eyes) and [paint the surface](blender/discoveries/character-fit.md#colour-and-age-on-an-existing-texture) |
 | One shadow across the iris and the white of an eye | [Lid shade](blender/discoveries/lid-shade.md) |
