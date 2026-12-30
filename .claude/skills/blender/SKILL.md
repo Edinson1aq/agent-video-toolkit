@@ -613,6 +613,13 @@ something moves between two similar supports, give them different materials and 
 in the same breath as the polite one and leave the silence after it. Split a caption so the second half of the joke appears
 on its beat. These are editorial readings, with no audience figures behind them.
 
+A camera that repeats the subject's own movement can hide it. Look at a few frames in a row and check that the picture changes
+before a long render. A prop that will be cut should be one whole mesh until the blade arrives: two touching halves showed a
+seam that gave the joke away. Each was seen once.
+
+In a script, keep moving parts in their own list when you make them. One found them as the last few children of an object,
+trim was added later, and the wrong parts moved.
+
 When the video has narration, take the times from the voice: a `voice` block and `cue:` times (above), one beat
 on the word it illustrates.
 

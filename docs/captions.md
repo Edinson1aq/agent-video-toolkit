@@ -80,6 +80,9 @@ captions in the templates keep the cues they had. `publish_kit.py` cuts its `vid
 reading by default, since YouTube's player shows it as it is (`--cue-style words` for the old
 cues).
 
+A burned subtitle can spill one frame past a cut. Round its end time down to the hundredth of a second, then look at the first
+frame after the cut. Seen once, at 24 fps.
+
 ## Word cues on joined audio
 
 Transcribe the sentence clips individually when animating on a spoken word. Whisper can put the

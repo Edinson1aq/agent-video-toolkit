@@ -192,6 +192,8 @@ On macOS this uses filesystem clones. A later write to either file leaves the ot
 
 The default project is `projects/unreal-studio`. Its archive also covers the managed Unreal lease directory, legacy ledger, stage store and managed stage inputs under scratch. It excludes stage Saved, Intermediate, DerivedDataCache and session locks. Move accepted frames and any unique material you want to keep into the production project before archiving. On POSIX and Windows the archive holds existing stage locks during copying. It reports stages without locks and pending saves. An interrupted save is forensic evidence only. Recover from the last verified snapshot. Use `archive --project NAME` for another private production folder such as a Blender project. Only that project folder is included.
 
+Restore refuses a folder reached through a link. On macOS `/var` and `/tmp` are links, so give the real path (`pwd -P`).
+
 Restore creates a new production folder. Review the archived scratch records separately. Never revive stale sessions or blindly replace a newer ledger. Before any new spending, reconcile live provider state and restore the correct private budget history. For editable takes use the [Unreal snapshot procedure](unreal/discoveries/portable-replay.md).
 
 ## Retire a project

@@ -458,3 +458,9 @@ the last frame of the closest shot with every tag in it.
 
 **Switch a card on and off with constant keys.** A picture shown by keying its scale from 0 to 1 and back shrinks through the whole
 shot if the keys are eased. One still in the middle doesn't show it. Render the first and last frame of the shot too.
+
+## A prop that crosses a face
+
+A hat passing a face changed the light so much that a reviewer took it for a change of clothes. A fill light added for the
+crossing then ended too soon and left three dark poses. Keep such a light on until the face is back, lower its power
+gradually, and look at the poses after the crossing. Seen in one film.

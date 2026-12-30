@@ -89,3 +89,8 @@ own scene.
 ```sh
 uv run python -m unittest discover -s tests/python -p test_blender_seat_clearance.py -v
 ```
+
+## A seat that moves
+
+Parenting only the head to a moving seat left the palms behind. Update the scene, then parent the body and every separate arm
+control, keeping each one's place in the world. Seen once, on a rig whose arm controls are not children of the body.

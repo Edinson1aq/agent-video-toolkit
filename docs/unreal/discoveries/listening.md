@@ -10,6 +10,8 @@ Copy [the viewing page](../../../examples/unreal-studio/listening.html) next to 
 
 If the marks move with the animation, ask whether the viewer used the eyes, head or smile. Similar marks in both takes may follow the spoken word. A late tap includes response latency. Preserve unclear answers and order effects. A second viewing of a familiar line can change what a person anticipates. These observations cannot establish what an audience perceives without viewer responses.
 
+Don't rely on taps for exact timing. In a later test one viewer's taps were too rough to compare two versions. The notes recommend an ordinary, unhurried viewing instead, with a slow replay if it helps.
+
 ## Make the two readings
 
 Use Blender 5.3.0 and Unreal 5.9.0. Follow the [local focus procedure](focus.md#reproduce-locally) with a fresh project and export folder. Append --listen after --step --focus in the Blender command. Use the generated set.json and retain the sample --focus output as imported.json. Skip check_focus.py because the new action has no walk or contact. Keep both named sequences at zero camera travel. Render each with --profile hd after project QC. Copy the returned videos into the export folder as prompt.mp4 and pause.mp4. Stop the editor with stop --wait.

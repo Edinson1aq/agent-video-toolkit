@@ -29,3 +29,5 @@ In a private 30 fps test, three centreline samples stayed inside the blocker sil
 ## Picture review
 
 Look for protruding edges, light spill and shadows. Include a shot that lets the audience see the concealment happen. Cut to the other character's view and return to the same camera when the obstruction moves away. Review the lead-in without sound or captions before drawing conclusions about the dialogue. Keep first-view responses private.
+
+A framing check has the same limits. In one film the joint markers were clear of the frame, but a later check on the mesh points flagged 16 frames as a possible overlap. The rendered picture showed nobody there. Plan with markers, find suspect frames with mesh points, and let the picture decide.

@@ -150,6 +150,9 @@ Attack/release controls (`--duck-attack`, `--duck-release`) use milliseconds. Th
 not set integrated loudness; use QC's normalized output for the -14 LUFS delivery target. Reruns
 replace completed outputs atomically. `--dry-run` performs no writes or API calls.
 
+Made cloth sounds can be heard as breathing when the noise is sustained. Lower the steady noise and keep the short contacts
+distinct. Judged by ear, once.
+
 ## A voice through glass or down a phone
 
 Two ffmpeg filters did this in finished films. They are working values that nobody compared by ear with others.
