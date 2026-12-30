@@ -196,6 +196,17 @@ Restore creates a new production folder. Review the archived scratch records sep
 
 ## Retire a project
 
+**Freeze the list you checked.** A delete list can change between the check and the run. In one clean-up another process rewrote
+the list in those few seconds, and 23 entries went where 2 had been approved. A dated backup from that day still held them.
+Have the check print a hash of the list and have the delete refuse any other. Let nothing else write to the file.
+
+**Read the project's own notes for what must stay.** File names and sizes don't show it. The same clean-up had marked files that a
+delivery check, a README command and a recovery record still relied on. Run the project's delivery check before and after.
+
+**Know what fills the disk.** In one 42 GB character workshop, 12 GB was one saved scene for each take and 8 GB was PNG frames, many
+beside their film. Another 3.5 GB was 251 copies of exported bodies. Keep the settings and script for every take, and
+the scene only for takes you keep.
+
 At sign-off, keep the approved films, editable sources, original media, permissions,
 receipts and decisions. Check dependencies outside the project, including
 [shared Remotion installations](#check-shared-remotion-dependencies) and other

@@ -464,6 +464,11 @@ Things that cost time in Blender itself, worth knowing before building on this:
   images. Give it a copy if the names are needed afterwards.
 - A driver of type `SUM` with one transform variable needs no script, so it still runs in a file opened with
   scripts off (a proof script opening `scene.blend` in the background). Do the arithmetic in the nodes.
+- A driver doesn't see a custom property added to its object until the object is tagged. Read too soon, the driver is marked
+  invalid and stays so. Two talking tests came out with no blinks or brow movement. Call `object.update_tag()` after adding
+  the property, and `shape_keys.update_tag()` for drivers on shape keys. Seen in Blender 5.3 on object properties.
+- AgX washes out a character whose colour is all in its painted texture. On two of them the Standard view with softer lights
+  stayed closer to the drawings, judged by eye on one sheet. Clay and lifelike skin were not tried.
 - A glossy patch on the bulge of an eye picks up the room as a grey haze over the pupil that stays put when
   the iris moves. Make the patch matt: a painted eye's shine is its painted glint.
 - Two soft masks that meet (the eye's opening and the band over it) leave a seam where each is half: add them,

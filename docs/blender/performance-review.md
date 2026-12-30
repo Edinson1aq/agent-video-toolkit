@@ -97,6 +97,13 @@ or a lift, repeat the [contact checks](discoveries/grasp-contact.md)
 before carrying a choice into production. Leave the performance decision
 with the director.
 
+## Compare two builds of one part
+
+Give both builders the same brief and have each write one entry file with agreed function names. One script then renders both on the
+same sheet and in the same hard poses. In five rounds the best result was often one build with pieces of the other. The stills
+can pick the wrong one: a sleeve that won on stills let the arm through by 26 to 50 mm in motion. One reviewer judged these,
+and not blind.
+
 ## Check a second scene with a held prop
 
 [Replay both examples](../../examples/blender-studio/README.md#carry-a-live-pitch-edit-into-the-source) using only the public fixtures. The desk example reconstructs the choice above. The kitchen is a separate test of the same technique. Mara starts at seven degrees. A five degree lift takes her to two. The shot calls for a partial sip.
