@@ -89,6 +89,7 @@ the scene, and no shot spec setting covers it yet. The page says so.
 
 | For | Read |
 |-----|------|
+| Making a character from front, side and back drawings | [From four drawn views](blender/discoveries/drawn-views.md) |
 | A generated character folds, clips or walks with crossed knees | [Check the fit and movement](blender/discoveries/character-fit.md) |
 | A generated face needs a closer match to its description | [Read the face](blender/discoveries/character-fit.md#read-a-generated-face), [balance the eyes](blender/discoveries/character-fit.md#a-forward-gaze-on-painted-eyes) and [paint the surface](blender/discoveries/character-fit.md#colour-and-age-on-an-existing-texture) |
 | One shadow across the iris and the white of an eye | [Lid shade](blender/discoveries/lid-shade.md) |
@@ -357,6 +358,8 @@ What a longer video taught (a nine-minute lecture: six room shots, fourteen pres
   `impact`; something picked up is `onset`).
 - **One Blender render at a time.** Rendering is bound by the GPU: 0.69 s a frame alone, 0.9 s with three
   running side by side, so a queue finishes sooner than a fan-out.
+- **A stalled job can look alive.** With three jobs on an Apple M4, one hit a GPU address fault and its process stayed up without
+  writing another frame. Watch the time of the last written frame, not the process.
 - **Check the render, not the parts.** After the full render, on top of `qc.py --render`, tile one frame every
   10 s of the real file and read it: `uv run tools/contact_sheet.py out/video.mp4 --count 57 -o out/every-10s.png`
   (`--count` is the length in seconds over ten). An inset was empty in a render while every still of the board looked right, because the

@@ -95,6 +95,26 @@ tablet mockup the same way). It's reported separately, as info, without the over
 it on purpose: the video can't fix the product's colours, but it's worth knowing where the UI is hard to read.
 `data-qc-ignore` skips an element. About 10s to bundle, then ~0.15s a sample.
 
+## Sound that runs past the picture
+
+Levelling the loudness and encoding to AAC can leave the sound longer than the picture: 50 ms on a 17.25 s short and 75 ms on a
+15.125 s one, in films assembled by hand with FFmpeg. Compare the lengths of the two streams with `ffprobe`. Cut the sound to
+the exact number of samples for that edit, then reset its times with `asetpts=N/SR/TB`. `qc.py` doesn't compare the two
+lengths, and whether its `--fix` leaves the same tail was not tested.
+
+A missing fade passes too. A 33.5 s film lost a fade, and putting every picture in the same RGBA format fixed it. Keep the parts
+in one pixel format and look at the decoded frames where each fade should be.
+
+## The last frame of a scene
+
+The layout check measures where text sits, not whether a command has finished typing. In one episode, stills from late in
+each scene found a command still typing at the end. Look at a still from the last frame of each scene, in every format you
+deliver: that episode's 200 layout samples covered only the landscape one.
+
+A scene can also ask an embedded clip for a frame that isn't there. A 4,410 frame sequence over a 4,409 frame video failed in
+playback. That file also lacked colour metadata, and both were fixed together. Compare the clip's frame count with the
+sequence, at the playback rate in use, before blaming the browser.
+
 ## Sound effects on generated movement
 
 A sound laid over a generated clip (a sneeze over an LTX face, a thud when a jacket lands) is placed at a frame by

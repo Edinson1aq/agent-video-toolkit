@@ -144,3 +144,23 @@ Learned on a three minute film with 37 shots (23 December 2026).
   which shot has `"passed": false` before changing anything.
 - **Split the work by what is seen.** A small picture in the corner of a slide can stay in EEVEE on the laptop at about a frame a
   second. Send the shots that fill the screen to [a rented GPU](../blender-cloud-studio.md).
+
+### Check which scene you are rendering
+
+Rendering from an older scene file fails silently. One film went out as the corrected take that way, with a fault still in
+eight frames. A render that starts while another process is still saving can pick up the older version too. Wait for the
+builder to exit, check the file's name and time, then write the scene's checksum in the render's record.
+
+## One talking face in front of a still camera: render each pose once
+
+When the camera and the light don't move and only the face does, many frames are the same picture. Name each still by its
+pose (mouth, lids, eyes, brow and head), render each pose once and put the film together from the stills. Draw falling snow,
+frost or anything else continuous over them in 2D.
+
+A 94 second film at 30 frames a second had the character in view for most of it and needed about 1,700 stills, at about 2
+seconds each (Cycles, 24 samples). A line that moves in time costs only the poses not seen before. Render every 64th frame
+first, then every 16th, 4th and the rest, and skip files that exist. A sheet of the whole film is ready after a few
+minutes, and a restart needs no bookkeeping.
+
+It stops working when the camera or light moves, or when cloth or hair keeps swinging after the body stops. Round the angles of
+the head and eyes to steps, or nearly every frame is a new pose.

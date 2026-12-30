@@ -184,6 +184,13 @@ Only OptiX devices are enabled remotely. Startup checks the Blender version and 
 
 **When creation fails.** A definite rejection such as HTTP 400 closes the receipt as `rejected` and releases its reservation. The ledger keeps the attempted amount in `released_usd`. Reconciliation skips these entries. An ambiguous response, timeout or lost reply keeps the reservation pending and blocks another start. Check every page of the [Pod list](https://docs.runpod.io/api-reference-v2/pods/list-pods) before resolving it. The controller records an allocated ID before confirming the stop timer.
 
+Outside this controller, a script of your own can meet a 400 that only means the card is out of stock. That was seen once, on an RTX
+4090 request that later went through unchanged. Read the message before treating it as final.
+
+**Several jobs on one machine.** This applies to a machine you rent and run by hand. Jobs there share files as well as the GPU. A job that
+needs a changed settings file should keep its own copy. Give helper files names no shared module uses, or one hides the
+other on import. Each happened once with four jobs side by side.
+
 **Closing a terminal.** On systems with SIGHUP, a hangup requests shutdown. During creation the controller first waits for the ID so it can delete the Pod. It also handles SIGTERM and Ctrl-C. Transient deletion failures get up to two retries. An unresolved deletion leaves a `cleanup required` receipt. A forced kill or machine failure can still bypass cleanup.
 
 **Cleanup matters.** Stop ends the session and requests Pod deletion, as do timeout, cancel and errors after allocation. There is no paid pause. The provider timer stops compute if the controller dies after scheduling. It does not delete the Pod. The creation request includes the stop time in case its reply is lost. A network fault, price mismatch, storage or delayed cleanup can exceed estimates. The local reservation cannot cap the provider invoice.

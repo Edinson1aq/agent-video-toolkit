@@ -59,6 +59,9 @@ image = pipe(
 
 **Current setup:** A100 80GB (overkill - could use 48GB)
 
+The full model used about 38.8 GiB on a card with 39.49 GiB and then failed on a 72 MiB request, so a 40 GB card is too small
+without offloading or quantising. On 80 GB a 1024 × 1024 edit took 92.9 seconds in total, 16.5 of them the edit.
+
 ## Cost Estimates
 
 - **Per image:** ~$0.012 (20s inference on A100)

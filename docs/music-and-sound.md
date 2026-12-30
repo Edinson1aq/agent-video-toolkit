@@ -150,6 +150,16 @@ Attack/release controls (`--duck-attack`, `--duck-release`) use milliseconds. Th
 not set integrated loudness; use QC's normalized output for the -14 LUFS delivery target. Reruns
 replace completed outputs atomically. `--dry-run` performs no writes or API calls.
 
+## A voice through glass or down a phone
+
+Two ffmpeg filters did this in finished films. They are working values that nobody compared by ear with others.
+
+- **Behind a window:** `highshelf=f=2600:g=-7,lowpass=f=6500`. Take it off on the frame where the door opens, and the change
+  is heard as the door.
+- **Down a phone:** keep 380 to 3300 Hz (`highpass=f=380,lowpass=f=3300`).
+
+Both make the line quieter, so set its level after the filter.
+
 ## Stock Sound Effects (Openverse)
 
 `sfx.py` generates a sound with ElevenLabs; `sfx_search.py` finds a real recording on Freesound through the

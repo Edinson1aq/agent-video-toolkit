@@ -143,3 +143,9 @@ uv run tools/cutdown.py -i short-master.mp4 --subtitles video.srt --logo mark.pn
 The mark's window is in the finished video's seconds: start it on the word that names it and end it before the
 closing ident, which shows the mark itself. A 9:16 source passes through at its own size (the tool says it is
 already portrait).
+
+## Naming an issue without closing it
+
+GitHub closes a linked issue when a PR description or commit message puts one of its closing words (close, fix, resolve)
+before the number, even inside "this does not close #12". It closed a tracker that way once. Write "part of #12", check that `gh pr view --json closingIssuesReferences` is empty before merging,
+and look at the tracker afterwards.
