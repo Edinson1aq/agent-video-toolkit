@@ -468,8 +468,8 @@ Things that cost time in Blender itself, worth knowing before building on this:
   invalid and stays so. Two talking tests came out with no blinks or brow movement. Call `object.update_tag()` after adding
   the property, and `shape_keys.update_tag()` for drivers on shape keys. Seen in Blender 5.3 with drivers
   for brows and shape keys. Bone properties were not tested.
-- On a look down the irises can nearly vanish, and at phone size the eyes read as blank. A reviewer flagged it in two films,
-  with low confidence. Check at phone size that the pupils show at the end of the look. A turned head has the same problem: see
+- On a look down the irises can nearly vanish, and at phone size the eyes read as blank. A reviewer flagged it in two films
+  as a likely but minor fault. Check at phone size that the pupils show at the end of the look. A turned head has the same problem: see
   [moving type](discoveries/moving-type.md#check-the-shape-in-motion).
 - AgX washes out a character whose colour is all in its painted texture. On two of them the Standard view (`"look": {"view": "Standard"}`)
   with softer lights stayed closer to the drawings, judged by eye on one sheet. Clay and lifelike skin were not tried.

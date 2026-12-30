@@ -88,6 +88,5 @@ The two edits differed from each other by 5.570 levels on the original worker an
 * An early test passed the latest parent ID as the worker's original restore ID. Those identities diverge on the second edit. Keep the lease unchanged and record the parent separately.
 * Downloads do not reset the idle timer. Allow time for the scan and transfer when choosing the idle timeout within an approved lease. A live checkpoint has no post-exit grace period.
 * A busy mailbox, pending level save, changed parent or extra package blocks recovery. Preserve evidence and investigate. The locks coordinate toolkit commands only. Do not edit the project concurrently. A lease ending before recovery can lose an unreturned revision.
-
 * One package can be bigger than the 16 MiB return limit. A 33 MiB package stopped the return of a saved shot, and a private script had to fetch it in blocks from the running worker. Check the largest file in the snapshot while the lease still has time.
 * A stop can be refused as busy while another job holds the lock. That receipt doesn't show whether the machine ended. Let the job with the lock stop the worker, then check the provider's list. Seen once, with private scripts using the same lock.
