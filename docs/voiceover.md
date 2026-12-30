@@ -112,7 +112,7 @@ reference: this one reads at about 95 wpm (it is full of initials and pauses) an
 - Check the words with a raw transcript, as below. Names are often fine as written: "Qwen three" and "ElevenLabs"
   needed no respelling. A transcript can also catch a soft word ("our" heard as "her").
 - **The same wrong words on every take point at the transcriber.** Whisper misheard a short line in dialect the same way in all
-  four takes. Scribe heard every word in all four. Check with a second engine before voicing it again. This was one line in
+  four takes. ElevenLabs Scribe heard every word in all four. Check with a second engine before voicing it again. This was one line in
   one accent, so it doesn't say which engine is better.
 
 **Where a reference goes.** For cloning, the recording is uploaded so the endpoint can fetch it. With R2 set up it

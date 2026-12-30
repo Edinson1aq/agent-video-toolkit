@@ -2,7 +2,7 @@
 
 We made three stylised characters this way: front, both sides and back drawn by an image model, one generated 3D model from
 the four pictures, then the [fit](../characters.md). Most of what went wrong was already in the drawings, where a retake
-costs far less than a new model.
+costs far less than a new model. [Characters](../characters.md) covers making the side and back views.
 
 ## Check the drawings first
 
@@ -27,7 +27,7 @@ costs far less than a new model.
 
 ## Painting the drawing onto the face
 
-- Match both eyes, the base of the nose, the line of the lips and the chin between the drawing and the model. Settings tuned
+- Match both eyes, the base of the nose, the line of the lips and the chin between the drawing and the model. Alignment settings tuned
   on two old faces put an eye on a young woman's forehead. Look for a second pair of eyes afterwards, and stop when the points
   disagree. Swapping two portraits is a quick test that the check works.
 - Strokes that suit wrinkles look like worms on smooth skin and plain cloth. Choose the finish from the drawing's own contrast.

@@ -97,11 +97,13 @@ it on purpose: the video can't fix the product's colours, but it's worth knowing
 
 ## The last frame of a scene
 
-A layout check can pass while a command is still typing when its scene ends. One episode passed 200 layout samples that way.
-Look at a still from the last frame of each scene, in every format you deliver: the samples covered only the landscape one.
+The layout check measures where text sits, not whether a command has finished typing. In one episode, stills from late in
+each scene found a command still typing at the end. Look at a still from the last frame of each scene, in every format you
+deliver: that episode's 200 layout samples covered only the landscape one.
 
 A scene can also ask an embedded clip for a frame that isn't there. A 4,410 frame sequence over a 4,409 frame video failed in
-playback and looked like a browser fault. Compare the clip's frame count with the sequence, at the playback rate in use, first.
+playback. That file also lacked colour metadata, and both were fixed together. Compare the clip's frame count with the
+sequence, at the playback rate in use, before blaming the browser.
 
 ## Sound effects on generated movement
 

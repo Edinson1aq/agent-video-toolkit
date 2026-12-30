@@ -319,7 +319,7 @@ the hall as before. 9 s to the cut. In a spec it is the set's `"lights": "off"` 
 - **Orla's hand** was 2 cm short of the handle from the lit opening's start (0.33 m behind the door); the dark
   opening starts them at 0.30.
 
-## Three things a revision taught
+## Three things revisions taught
 
 - **Mending only the start of a transparent clip.** When a change ends partway through, render the new frames and one more, compare
   that one with the old clip's frame at the same place, and join there. Ten clips needed only their first 113 to 223 frames.

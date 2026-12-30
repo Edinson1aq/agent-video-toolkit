@@ -151,7 +151,7 @@ When the camera and the light don't move and only the face does, many frames are
 pose (mouth, lids, eyes, brow and head), render each pose once and put the film together from the stills. Draw falling snow,
 frost or anything else continuous over them in 2D.
 
-A 94 second film at 30 frames a second had the character in view for about 2,550 frames and needed 1,729 stills, at about 2
+A 94 second film at 30 frames a second had the character in view for most of it and needed about 1,700 stills, at about 2
 seconds each (Cycles, 24 samples). A line that moves in time costs only the poses not seen before. Render every 64th frame
 first, then every 16th, 4th and the rest, and skip files that exist. A sheet of the whole film is ready after a few
 minutes, and a restart needs no bookkeeping.

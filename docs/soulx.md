@@ -272,9 +272,10 @@ now produced confidently wrong answers on this exact question:
 Use **high-frequency energy over time** plus a **contact sheet reviewed by
 eye**. When a metric and a contact sheet disagree, the contact sheet is right.
 
-**Judge a take at the length you will use.** With another generator, the same photo, sound and seed kept its sharpness at 30
-seconds in a 40 second render (116%) and had lost some at the same moment in an 80 second one (87%), and the longer take lost
-the face at about 67 seconds. A short preview doesn't stand for the long take.
+**Judge the take you will use, at its full length.** With another generator, the same photo, sound and seed measured 116%
+sharpness at 30 seconds in a 40 second render and 87% at the same moment in an 80 second one, which lost the face at about 67
+seconds. Each length was rendered once, so this may be chance from run to run and not the length. Either way, a clean short
+preview doesn't clear the long take.
 
 One reading note: sharpness *above* 100% is not a model winning. It means
 contrast and detail are being added that were never in the source photo — a
