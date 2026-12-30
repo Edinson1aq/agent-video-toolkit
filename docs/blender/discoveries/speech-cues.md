@@ -70,3 +70,8 @@ On Blender 5.3.0, local Cycles CPU at 24 fps, the saved take gave these results.
 The broken take also starts Dev's turn at 46 and the smile at 36. It misses the planned eye lead, aim and follow-through windows and smiles before turning. The test checks those windows against the original timing. Run `uv run python -m unittest discover -s tests/python -p test_blender_spec.py -k character_exchange` with Blender and FFmpeg installed to rebuild and test both takes.
 
 The gap uses world vertical between opposing ring vertices on this 660-vertex mouth. It allows up to 2 mm of overlap for the stylised seal. Recheck the axis, vertex order and limits for another head or pose. The gaze estimate uses the rig's horizontal pupil travel and the partner's head centre. Check vertical gaze, eyelids and timing against any real recording separately.
+
+## A word that ends later than the transcript says
+
+Speech recognition ended one word at 0.40 s, and closing the mouth there would have cut its last syllable. Listen, and look at the
+waveform, before closing the mouth on a recognised word end. Checked on one word.

@@ -17,6 +17,12 @@ A script that poses a scene which already has animation can lose its pose. At re
 and put the old pose back. Copy the actions, clear them on each control and on the face's shape keys, keep the drivers, then
 write new keys. Seen on one film. Others with the same family of rigs cleared the old animation first.
 
+## The other character's hands are still acting
+
+A second character left in a reopened scene keeps the hand movement from the earlier film, and that hand can enter a close
+shot. Checking only the arm being animated misses it. This happened in three inserts, and one of them cost 18 revised poses.
+Hide the arms that have no part in the shot, then look at the frame for the character who isn't acting.
+
 ## Share one queue
 
 A check that renders a thumbnail needs the GPU too. Have the batch, preview

@@ -22,3 +22,7 @@ The clip owns all 42 cm of lateral travel. Four alternating steps move each foot
 The local editor sampled the compressed animation at 300 source frames. Component-space bone translations were transformed through the actor into stage space. In this import the Blender X and Y coordinates exchanged places. The largest distance from the five matched source markers was 0.0112 cm at the left foot. The palm marker stayed within 0.001 cm of the sensor plane across the two 20-frame holds at frames 92 through 111 and 104 through 123 in their respective readings. Both draft movies passed timing and silent QC.
 
 The checker allows 0.15 cm joint error, 0.1 cm target and foot error and 0.001 cm source penetration. This samples authored motion at frame times. It does not evaluate physics, intermediate subframes, the full skinned surface in Unreal or independent Sequencer overrides. Inspect rendered poses in addition to the bone check. See [interchange goals](../interchange.md) for further tests.
+
+## A procedural walk that changes pace
+
+A foot cycle worked out from speed slid wherever the character sped up or slowed down. Work out one point on the ground for each step and hold the foot there until it lifts. That brought the drift of a planted foot between neighbouring frames below 0.001 cm, on one rigid mechanical runner measured in the source rig. Slow drift over a whole step was not measured.

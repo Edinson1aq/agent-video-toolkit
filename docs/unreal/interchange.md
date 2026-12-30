@@ -17,6 +17,8 @@ Blender is right-handed and Unreal left-handed. Both commonly use Z up. Establis
 A soft character and a cloth cloak have now crossed as two skeletal meshes with baked clips. Read
 [a cloaked walker](discoveries/cloaked-walker.md) for the measurements and the two faults that only show in Unreal.
 
+A background Blender export can log a write error for its desktop thumbnail and still save the scene and the FBX. This happened in three productions. Judge an export by its saved files and a reimport, and still read any other write error.
+
 ## Performance handoff to test next
 
 The [Beacon comparison](../../examples/unreal-studio/README.md#compare-two-beacon-performances) covers a stationary mechanical rig with a baked blink, turn and wave. The separate [step and touch trial](discoveries/step-contact.md) covers a moving root, four lateral steps and timed hand contact on a mechanical rig. The [cross-host comparison](discoveries/managed-step.md#mac-and-linux-comparison) checks both locked readings on Mac and Linux. A person's walk has since crossed as a baked clip, in [a recorded walk](../blender/discoveries/recorded-walk.md#in-unreal). Facial shapes and retargeting remain open.

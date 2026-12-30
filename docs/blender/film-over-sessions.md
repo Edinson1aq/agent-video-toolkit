@@ -151,6 +151,12 @@ Rendering from an older scene file fails silently. One film went out as the corr
 eight frames. A render that starts while another process is still saving can pick up the older version too. Wait for the
 builder to exit, check the file's name and time, then write the scene's checksum in the render's record.
 
+### Render a few poses at delivery size first
+
+One film's performance was set from a 360 by 640 preview. The first eight poses at full size showed a thumb going through a phone and
+were thrown away, about 94 seconds of rendering. The 184 accepted images took 2,370 seconds. Render a small sample at full size
+and look at the contacts before starting the rest.
+
 ## One talking face in front of a still camera: render each pose once
 
 When the camera and the light don't move and only the face does, many frames are the same picture. Name each still by its

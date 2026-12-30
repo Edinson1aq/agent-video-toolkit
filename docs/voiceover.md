@@ -114,6 +114,11 @@ reference: this one reads at about 95 wpm (it is full of initials and pauses) an
 - **The same wrong words on every take point at the transcriber.** Whisper misheard a short line in dialect the same way in all
   four takes. ElevenLabs Scribe heard every word in all four. Check with a second engine before voicing it again. This was one line in
   one accent, so it doesn't say which engine is better.
+- **A short line missing from the finished mix may still be there.** Whisper `small.en` lost a one-word line and misheard a two-word
+  one in a 101 second film. It heard both correctly in their own recordings. Test the single line before voicing it again. Seen once.
+- **A speech command can leave a file with a header and no sound.** Check the duration with `ffprobe`. Seen once, inside a sandbox.
+- **Choose another take before speeding a line up much.** One cloned line sounded choppy at 11 percent faster. Three others at about 4
+  to 5 percent were kept. Judged by ear on one voice, with nothing tried between.
 
 **Where a reference goes.** For cloning, the recording is uploaded so the endpoint can fetch it. With R2 set up it
 goes to your own bucket and is deleted after the call. If R2 is missing, or the upload to it fails, the tools try a
