@@ -89,7 +89,8 @@ One scene and one evening, so read it as a guide. A heavier scene takes longer e
 * `--budget-usd` covers starting up as well as drawing. It becomes a time limit for each machine, and the service is given that
   stop time when the machine is created, so it holds even if your computer is off. It limits what the tool asks for. The bill
   comes from the service.
-* A start that fails costs the minutes the machine ran, at most 7 on RunPod: about USD 0.10.
+* A start that fails costs the minutes the machine ran, at most 7 on RunPod (about USD 0.10) plus the time spent sending
+  the scene.
 * After eight frames the tool knows how long yours take. If the rest will not fit, it stops, keeps the frames and says what
   budget would.
 * Ctrl-C deletes the machines. Wait for the line that says so. If it says `CHECK THIS NOW` instead, do.

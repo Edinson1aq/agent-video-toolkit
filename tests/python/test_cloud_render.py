@@ -203,6 +203,73 @@ class Stock(unittest.TestCase):
                 self.assertEqual(cr.delete_later(ledger, entry, sleep=lambda s: None, clock=clock)["status"], "cleanup required")
 
 
+class RunPod(unittest.TestCase):
+    """The whole loop against a machine that is only a folder of names."""
+
+    def go(self, *, frames, dropped=0, stops_after=None):
+        import blender_pod
+        import tarfile
+        told, drawn, sent, looks = [], [], set(), iter(range(10**6))
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            (work / "scene.blend").write_bytes(b"scene")
+            picture(work / "p.png")
+            data = (work / "p.png").read_bytes()
+
+            def machine(words, input=None, **kw):
+                self.assertEqual(words[0], "ssh")
+                command, out = words[-1], b""
+                told.append(command)
+                if command.startswith("grep"):
+                    if next(looks) < dropped:
+                        raise cr.subprocess.TimeoutExpired("ssh", 1)
+                    for _ in range(2):
+                        if len(drawn) < (stops_after or frames):
+                            drawn.append(len(drawn) + 1)
+                    out = "".join(f'CLOUD-FRAME {{"frame": {f}, "s": 1.0}}\n' for f in drawn).encode()
+                    out += b"CLOUD-EXIT 1\n" if stops_after and len(drawn) >= stops_after else b""
+                elif "tar -cf" in command:
+                    most = int(command.split("head -")[1].split()[0])
+                    buffer = io.BytesIO()
+                    with tarfile.open(fileobj=buffer, mode="w") as tar:
+                        for f in [f for f in drawn if f"{f:06d}.png" not in sent][:most]:
+                            item = tarfile.TarInfo(f"{f:06d}.png")
+                            item.size = len(data)
+                            tar.addfile(item, io.BytesIO(data))
+                    out = buffer.getvalue()
+                elif command.startswith("cat >> /tmp/film/sent"):
+                    sent.update(input.decode().split())
+                return SimpleNamespace(returncode=0, stdout=out)
+
+            @contextlib.contextmanager
+            def lease(*args, **kw):
+                yield SimpleNamespace(ssh=["ssh", "-p", "1", "root@host"])
+            folder = work / "frames"
+            folder.mkdir()
+            with mock.patch.object(cr, "ROOT", work), mock.patch.object(blender_pod, "lease", lease), \
+                    mock.patch.object(cr.subprocess, "run", machine), mock.patch.object(cr.time, "sleep"), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                try:
+                    cr.runpod(INFO, work, folder, list(range(1, frames + 1)), 1, 600, 0.89)
+                    word = "done"
+                except cr.Stop as stop:
+                    word = str(stop)
+            return word, sorted(int(p.stem) for p in folder.glob("0*.png")), told
+
+    def test_every_frame_comes_home_once(self):
+        word, home, _ = self.go(frames=30)
+        self.assertEqual((word, home), ("done", list(range(1, 31))))
+
+    def test_a_few_lost_calls_do_not_end_it(self):
+        word, home, _ = self.go(frames=6, dropped=4)
+        self.assertEqual((word, home), ("done", [1, 2, 3, 4, 5, 6]))
+
+    def test_frames_drawn_before_blender_stopped_are_kept(self):
+        word, home, _ = self.go(frames=9, stops_after=5)
+        self.assertIn("Blender stopped", word)
+        self.assertEqual(home, [1, 2, 3, 4, 5])
+
+
 class Trips(unittest.TestCase):
     def test_big_frames_travel_in_smaller_lots(self):
         self.assertEqual([cr.trip(size) for size in (100_000, 2_000_000, 8_000_000, 50_000_000)], [20, 6, 1, 1])

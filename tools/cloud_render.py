@@ -261,7 +261,9 @@ def runpod(info, work: Path, folder: Path, todo, budget, limit, rate):
     wanted, home, heard = {f"{f:06d}.png" for f in todo}, set(), time.monotonic()
     try:
         with blender_pod.lease(args, place, {}, end, progress=lambda d: say(f"  {d['stage'].replace('_', ' ')}, {d['elapsed_s']:.0f} s")) as pod:
-            ssh = lambda command, wait=120, **kw: subprocess.run(pod.ssh + [command], capture_output=True, timeout=max(  # noqa: E731
+            # A connection that dies without a word is noticed after two minutes, not at the end of the wait
+            dial = [pod.ssh[0], "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=8", *pod.ssh[1:]]
+            ssh = lambda command, wait=120, **kw: subprocess.run(dial + [command], capture_output=True, timeout=max(  # noqa: E731
                 20, min(wait, end - time.monotonic())), **({"stdin": subprocess.DEVNULL} | kw if "input" not in kw else kw))
             (work / "plan.json").write_text(json.dumps(dict(frames=todo, backends=["OPTIX", "CUDA"])))
             buffer = io.BytesIO()
