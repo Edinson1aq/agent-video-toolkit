@@ -4,6 +4,19 @@ For a managed job use the [Blender studio](../../blender-cloud-studio.md).
 For a custom script that writes a sequence on one machine, two questions
 come up after a restart. Which frames can I keep? Is this still the same shot?
 
+## A frame that exists is not a frame that is current
+
+A script that skips frames whose file exists will reuse the old ones after the scene changes, and a check for complete PNG
+files passes them. Start in an empty folder after any change, or compare the [input record](#decide-what-to-keep) first.
+Remember pictures inside the picture: a screen in the shot that shows an earlier render goes stale too, so render those
+shots again.
+
+## Old animation can undo a new pose
+
+A script that poses a scene which already has animation can lose its pose. At render time the old curves are evaluated again
+and put the old pose back. Copy the actions, clear them on each control and on the face's shape keys, keep the drivers, then
+write new keys. Seen on one film. Others with the same family of rigs cleared the old animation first.
+
 ## Share one queue
 
 A check that renders a thumbnail needs the GPU too. Have the batch, preview
