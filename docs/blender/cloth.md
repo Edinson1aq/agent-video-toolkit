@@ -2,6 +2,9 @@
 
 Part of [Blender in the toolkit](../blender.md), which has the setup, the timings and the list of pages.
 
+If the cloth is placed by a script and passes its checks but looks wrong in motion, read
+[Hair and cloth travel](discoveries/cloth-and-hair-travel.md).
+
 ## A cloak as its own piece of cloth
 
 A generated body that wears a cloak fails the fit ([characters.md](characters.md)), and a generated cloak is a thick shell. So the cloak
