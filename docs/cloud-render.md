@@ -38,7 +38,7 @@ Judge the movement in a small draft first. A rented card draws a mistake just as
 uv run tools/cloud_render.py scene.blend --frames 300-300 --budget-usd 0.12 --rent
 ```
 
-From nothing rented to the picture on this computer took 53 seconds and about USD 0.01. It is a PNG, in the folder on the `Frames`
+From nothing rented to the first picture on this computer took 50 to 92 seconds in five tries, for about USD 0.01 to 0.02. It is a PNG, in the folder on the `Frames`
 line. For many tries in a row, keep one machine open with a [live session](blender-cloud-studio.md) (Cycles only).
 
 ## Which service
