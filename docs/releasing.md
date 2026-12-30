@@ -146,6 +146,6 @@ already portrait).
 
 ## Naming an issue without closing it
 
-GitHub closes a linked issue for any closing word next to its number, even inside "this does not close #12". It closed a
-tracker that way once. Write "part of #12", check that `gh pr view --json closingIssuesReferences` is empty before merging,
+GitHub closes a linked issue when a PR description or commit message puts one of its closing words (close, fix, resolve)
+before the number, even inside "this does not close #12". It closed a tracker that way once. Write "part of #12", check that `gh pr view --json closingIssuesReferences` is empty before merging,
 and look at the tracker afterwards.

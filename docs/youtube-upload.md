@@ -243,10 +243,10 @@ Three more things seen while checking uploads on one channel in December 2026:
 
 - `videos.list` can leave out `containsSyntheticMedia` after a write that acknowledged it, so a missing flag doesn't prove
   that the disclosure was dropped. Check it in YouTube Studio.
-- The reported length was a second longer than the file on all nine uploads (18 s for a 17.000 s file). To confirm that YouTube
-  has your master, compare `fileDetails.durationMs` and `fileDetails.fileSize`: the bytes matched on all nine.
-- Once, the update's own response showed the old publish time and a separate read showed the new one. Read it again before
-  sending a change twice.
+- The length in `contentDetails.duration` was a second longer than the file on all nine uploads (18 s for a 17.000 s file). To
+  confirm that YouTube has your master, compare `fileDetails.durationMs` and `fileDetails.fileSize`: the bytes matched on all nine.
+- The stale answer can also be the update's own response. Once it showed the old publish time and a separate read showed the new
+  one. Wait, then read again before sending a change twice.
 
 ## Troubleshooting
 

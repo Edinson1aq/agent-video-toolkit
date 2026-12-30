@@ -16,7 +16,8 @@ Movie Render Queue at 1920 by 1080, with one actor for each tree:
 | Oaks only | 450 | 101 s |
 | The same with 672 of the trees changed to spruce | 450 | 184 s |
 
-Swapping the trees took several minutes by itself. One actor for each tree was fine to about 2,000. More than that was not tried.
+Swapping the trees took several minutes by itself. One actor for each tree rendered at about 2,000. More was not tried, and
+instances are the better plan for a bigger wood.
 
 For a quick look at a whole camera move, set `output_frame_step` to 30 at half size: 12 frames of a 360 frame move took under a
 minute. Motion blur covers the skipped frames, so they come out smeared. The full render is clean.

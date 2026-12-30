@@ -102,8 +102,8 @@ Levelling the loudness and encoding to AAC can leave the sound longer than the p
 the exact number of samples for that edit, then reset its times with `asetpts=N/SR/TB`. `qc.py` doesn't compare the two
 lengths, and whether its `--fix` leaves the same tail was not tested.
 
-A missing fade passes too. A title in RGB joined to renders in RGBA reset the FFmpeg filter and dropped the fade at the end of a
-33.5 s film. Keep the parts in one pixel format and look at the last decoded frames.
+A missing fade passes too. A 33.5 s film lost a fade, and putting every picture in the same RGBA format fixed it. Keep the parts
+in one pixel format and look at the decoded frames where each fade should be.
 
 ## The last frame of a scene
 
