@@ -104,6 +104,7 @@ the scene, and no shot spec setting covers it yet. The page says so.
 | One hairline shared by several cuts | [Hairline](blender/discoveries/hairline.md) |
 | Brows, a beard or a moustache that slides on the face | [Facial hair](blender/discoveries/facial-hair.md) |
 | Loose hair that meets the shoulders in a turn | [Hair drape](blender/discoveries/hair-drape.md) |
+| A plait, cloak or sleeve that passes its checks and still moves wrong | [Hair and cloth travel](blender/discoveries/cloth-and-hair-travel.md) |
 | Fine strands that sparkle or vanish as the camera moves | [Inspect strands](blender/discoveries/inspect-strands.md) |
 | Outfits on one character in a still | [Fitted wardrobe](blender/discoveries/fitted-wardrobe.md) |
 | A skirt, coat or apron round both legs | [Garment sections](blender/discoveries/garment-sections.md) |
