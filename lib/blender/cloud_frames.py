@@ -1,0 +1,146 @@
+"""Inside Blender, for tools/cloud_render.py. Two jobs, both plain files in and out:
+
+    blender -b scene.blend -P cloud_frames.py -- pack settings.json     one self-contained copy, and a report on it
+    blender -b scene.blend -P cloud_frames.py -- draw plan.json FOLDER  the frames in the plan's order
+
+`draw` never waits for anybody: a finished frame is a PNG in FOLDER, and whoever wants it takes it from there.
+FOLDER/done.json, when it appears, lists frames another machine has finished, so they are skipped."""
+
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+import time
+
+import bpy
+
+
+def say(word, data):
+    print(f"\nCLOUD-{word} " + json.dumps(data), flush=True)
+
+
+def unbaked(scene):
+    """What would come out wrong when frame 200 is drawn without frames 1 to 199 before it."""
+    found = []
+    if scene.rigidbody_world and not scene.rigidbody_world.point_cache.is_baked:
+        found.append("rigid bodies")
+    for obj in scene.objects:
+        for mod in obj.modifiers:
+            if mod.type in {"CLOTH", "SOFT_BODY"} and not mod.point_cache.is_baked:
+                found.append(f"{mod.type.lower().replace('_', ' ')} on {obj.name}")
+            elif mod.type in {"FLUID", "DYNAMIC_PAINT"}:
+                found.append(f"{mod.type.lower().replace('_', ' ')} on {obj.name}")
+        found += [f"particles on {obj.name}" for p in obj.particle_systems if not p.point_cache.is_baked
+                  and p.settings.physics_type != "NO"]
+    groups = [*bpy.data.node_groups]
+    if any(node.type == "SIMULATION_OUTPUT" for group in groups for node in group.nodes):
+        found.append("a simulation in geometry nodes")
+    return found
+
+
+def pack(settings):
+    scene, out = bpy.context.scene, Path(settings["out"])
+    r, c = scene.render, scene.cycles
+    problems = []
+    if scene.camera is None:
+        problems.append("the scene has no camera")
+    problems += [f"{what} is not baked: bake it, save, and try again" for what in unbaked(scene)]
+    movies = [i for i in bpy.data.images if i.source == "MOVIE" and i.users]
+    for n, image in enumerate(movies):  # Blender cannot put a video inside the .blend: it travels beside it
+        source = Path(bpy.path.abspath(image.filepath, library=image.library))
+        if source.is_file():
+            target = out.parent / f"movie-{n}{source.suffix.lower()}"
+            shutil.copyfile(source, target)
+            image.filepath = "//" + target.name
+        else:
+            problems.append(f"the video {image.filepath} of image '{image.name}' is missing")
+    problems += [f"image '{i.name}' is a sequence of files: make it one video or pack it as separate images"
+                 for i in bpy.data.images if i.source == "SEQUENCE" and i.users]
+    for image in bpy.data.images:
+        if image.source == "FILE" and image.users and not image.packed_file:
+            if not Path(bpy.path.abspath(image.filepath, library=image.library)).is_file():
+                problems.append(f"the picture {image.filepath} of image '{image.name}' is missing")
+    if settings.get("size"):
+        r.resolution_x, r.resolution_y = settings["size"]
+        r.resolution_percentage = 100
+    if settings.get("samples"):
+        c.samples = scene.eevee.taa_render_samples = settings["samples"]
+    c.denoising_use_gpu = True  # on the processor this one step can take most of the frame
+    if hasattr(r.image_settings, "media_type"):
+        r.image_settings.media_type = "IMAGE"
+    r.image_settings.file_format = "PNG"
+    r.image_settings.color_mode = "RGBA" if r.film_transparent else "RGB"
+    r.image_settings.color_depth = "8"
+    r.image_settings.compression = 15
+    first, last = settings.get("frames") or (scene.frame_start, scene.frame_end)
+    eevee = "EEVEE" in r.engine
+    if not eevee and r.engine != "CYCLES":
+        problems.append(f"the render engine is {r.engine}: choose Eevee or Cycles")
+    if not problems:
+        bpy.ops.file.pack_all()
+        if bpy.data.libraries:
+            bpy.ops.file.pack_libraries()
+        bpy.ops.wm.save_as_mainfile(filepath=str(out), compress=True)
+    say("SCENE", dict(problems=problems, engine="eevee" if eevee else "cycles", first=first, last=last,
+                      size=[round(v * r.resolution_percentage / 100) for v in (r.resolution_x, r.resolution_y)],
+                      samples=scene.eevee.taa_render_samples if eevee else c.samples, fps=r.fps / r.fps_base,
+                      sound=bool(getattr(scene.sequence_editor, "strips_all", None)
+                                 and any(s.type == "SOUND" for s in scene.sequence_editor.strips_all)),
+                      version=list(bpy.app.version[:2]), files=[p.name for p in sorted(out.parent.glob("movie-*"))]))
+
+
+def gpu(scene, wanted):
+    """The first of `wanted` this machine has. Drawing on the processor would be slow and dear, so it is refused."""
+    if "EEVEE" in scene.render.engine:
+        return "eevee"
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for backend in wanted:
+        try:
+            prefs.compute_device_type = backend
+        except TypeError:
+            continue
+        prefs.refresh_devices()
+        for device in prefs.devices:
+            device.use = device.type == backend
+        names = [d.name for d in prefs.devices if d.use]
+        if names:
+            scene.cycles.device = "GPU"
+            return f"{backend}: {', '.join(names)}"
+    raise SystemExit("No graphics card for Cycles on this machine")
+
+
+def draw(plan, folder):
+    scene = bpy.context.scene
+    folder.mkdir(parents=True, exist_ok=True)
+    scene.render.use_persistent_data = True
+    info = dict(device=gpu(scene, plan["backends"]), blender=bpy.app.version_string)
+    say("READY", info)
+    for n, frame in enumerate(plan["frames"]):
+        try:
+            if frame in json.loads((folder / "done.json").read_text()):
+                continue
+        except (OSError, ValueError):
+            pass
+        if (folder / f"{frame:06d}.png").exists():
+            continue
+        start = time.monotonic()
+        scene.frame_set(frame)
+        part = folder / f"part-{frame:06d}.png"
+        scene.render.filepath = str(part)
+        bpy.ops.render.render(write_still=True)
+        if n == 0 and info["device"] == "eevee":
+            import gpu as graphics
+            name = graphics.platform.renderer_get()
+            say("CARD", dict(name=name))
+            if not plan.get("allow_software") and any(w in name.lower() for w in ("llvmpipe", "softpipe", "software")):
+                raise SystemExit("Eevee is drawing on the processor here, not on a graphics card")
+        os.replace(part, folder / f"{frame:06d}.png")  # a name without "part" is a whole file
+        say("FRAME", dict(frame=frame, s=round(time.monotonic() - start, 3)))
+    say("END", {})
+
+
+if __name__ == "__main__":
+    job, *rest = sys.argv[sys.argv.index("--") + 1:]
+    data = json.loads(Path(rest[0]).read_text())
+    pack(data) if job == "pack" else draw(data, Path(rest[1]))

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import hashlib
 import json
 import os
 import re
@@ -634,6 +635,85 @@ def report_hits(out: Path, videos: dict, events: list[dict], fps: int) -> bool:
     return not bad
 
 
+def spec_key(spec: Path, *settings) -> str:
+    """One value for everything a spec's pictures depend on: the spec, each file it names (and they name), and the code.
+
+    A scene built twice from the same spec is not the same file, so the .blend itself cannot say whether to start again."""
+    todo, seen, total = [spec.resolve()], set(), hashlib.sha256(json.dumps(settings).encode())
+
+    def words(value):
+        if isinstance(value, dict):
+            for item in value.values():
+                yield from words(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from words(item)
+        elif isinstance(value, str) and 0 < len(value) < 500:
+            yield value
+
+    while todo:
+        path = todo.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        data = path.read_bytes()
+        total.update(hashlib.sha256(data).digest())
+        if path.suffix == ".json":
+            for word in words(json.loads(data)):
+                for base in (path.parent, ROOT):
+                    try:
+                        if (base / word).is_file():
+                            todo.append((base / word).resolve())
+                            break
+                    except (OSError, ValueError):  # a sentence is not a file name
+                        break
+    for path in sorted((ROOT / "lib/blender").glob("*.py")):
+        if not path.name.startswith("cloud_"):
+            total.update(path.read_bytes())
+    return total.hexdigest()
+
+
+def from_cloud(args, spec: Path, out: Path, wanted: list[str], only: str | None) -> dict | None:
+    """Build the scene here, have its frames drawn on a rented card, and put them where a local render leaves them."""
+    import cloud_render
+    work, t = out / "cloud", time.time()
+    key = spec_key(spec, args.res, args.engine, args.alpha, args.clips, only)
+    built = ("checks.json", "still_points.json", "events.json", "scene.blend")
+    if (work / "key").exists() and (work / "key").read_text() == key:
+        for name in built:  # the scene of the last run, so its finished frames still belong to it
+            shutil.copy(work / f"built-{name}", out / name)
+        checks = json.loads((out / "checks.json").read_text())
+    else:
+        checks = run_compiler(spec, out, "cloud", args.res, args.engine, alpha=args.alpha, clips=args.clips, shots=only)
+        work.mkdir(exist_ok=True)
+        (work / "key").unlink(missing_ok=True)
+        for name in built:
+            shutil.copy(out / name, work / f"built-{name}")
+        (work / "key").write_text(key)
+    shots = [s for s in checks["shots"] if s["id"] in wanted]
+    span = [min(s["frames"][0] for s in shots), max(s["frames"][1] for s in shots)] if args.clips else None
+    try:
+        found = cloud_render.draw(out / "scene.blend", work, provider=args.cloud, budget=args.budget_usd,
+                                  rent=args.rent, machines=args.machines, public=args.public, priority=args.priority,
+                                  frames=span, key=key, wait=args.wait)
+    except (cloud_render.Stop, ValueError, OSError) as e:
+        raise RuntimeError(str(e)) from None
+    except KeyboardInterrupt:
+        raise RuntimeError("Stopped. Finished frames are kept: run it again to go on") from None
+    if found is None:
+        return None
+    info, folder = found
+    if args.clips:
+        for s in shots:
+            (out / "frames" / s["id"]).mkdir(parents=True, exist_ok=True)
+            for f in range(s["frames"][0], s["frames"][1] + 1):
+                shutil.copy(folder / f"{f:06d}.png", out / "frames" / s["id"] / f"f_{f:04d}.png")
+    else:
+        cloud_render.film(folder, info, out / "silent.mp4")
+    checks["seconds"] = round(time.time() - t, 1)
+    return checks
+
+
 def render(args) -> int:
     spec, out = out_dir(args)
     need_ffmpeg()
@@ -657,10 +737,15 @@ def render(args) -> int:
     if args.clips:
         for sid in wanted:
             shutil.rmtree(out / "frames" / sid, ignore_errors=True)
+    only = args.shots or (",".join(wanted) if len(wanted) < len(plan["shots"]) else None)
     try:
-        checks = run_compiler(spec, out, "render", args.res, args.engine, alpha=args.alpha, clips=args.clips,
-                              shots=args.shots or (",".join(wanted) if len(wanted) < len(plan["shots"]) else None),
-                              total_frames=total)
+        if getattr(args, "cloud", None):
+            checks = from_cloud(args, spec, out, wanted, only)
+            if checks is None:  # only asked what it would cost
+                return 0
+        else:
+            checks = run_compiler(spec, out, "render", args.res, args.engine, alpha=args.alpha, clips=args.clips,
+                                  shots=only, total_frames=total)
     except RuntimeError as e:
         print(f"ERROR: {e}")
         return 2
@@ -1021,6 +1106,10 @@ def main():
     r.add_argument("--keep-frames", action="store_true", help="with --clips: keep the PNG sequences in out/frames/")
     r.add_argument("--with-sound", action="store_true",
                    help="with --clips: put each clip's sound in its file too (an ident that plays by itself)")
+    r.add_argument("--cloud", choices=["runpod", "salad"], help="draw the frames on a rented card (docs/cloud-render.md). "
+                   "Says the cost first, and rents only with --rent")
+    import cloud_render
+    cloud_render.add_options(r)
     o = sub.add_parser("open", help="open the built scene in Blender to look round it")
     o.add_argument("spec")
     o.add_argument("--out")
