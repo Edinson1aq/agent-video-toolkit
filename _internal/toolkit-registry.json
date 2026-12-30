@@ -1333,6 +1333,18 @@
       "status": "experimental",
       "category": "3d"
     },
+    "cloud_render": {
+      "path": "tools/cloud_render.py",
+      "description": "Draw a Blender film on a rented graphics card and bring back the MP4: Eevee or Cycles on one private RunPod card, public Cycles scenes on several SaladCloud machines. Says the cost first and rents only with --rent",
+      "usage": "uv run tools/cloud_render.py scene.blend --budget-usd 1",
+      "status": "experimental",
+      "options": {
+        "--rent": "Really rent, within --budget-usd",
+        "--provider": "runpod (default) or salad",
+        "--running": "List machines that may still cost money"
+      },
+      "category": "3d"
+    },
     "blender_session": {
       "path": "tools/blender_session.py",
       "description": "Keep a checked Blender scene open for incremental edits, diagnostic frames and ranges, and named checkpoints. Local CPU or an explicitly approved Runpod lease",

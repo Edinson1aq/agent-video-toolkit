@@ -20,32 +20,53 @@ def say(word, data):
     print(f"\nCLOUD-{word} " + json.dumps(data), flush=True)
 
 
-def unbaked(scene):
-    """What would come out wrong when frame 200 is drawn without frames 1 to 199 before it."""
+def cannot_travel(scene):
+    """Why this scene would come out wrong somewhere else, in words the person can act on. Empty when it is fine."""
     found = []
-    if scene.rigidbody_world and not scene.rigidbody_world.point_cache.is_baked:
-        found.append("rigid bodies")
+
+    def cache(what, owner, point_cache):
+        if not point_cache.is_baked:
+            found.append(f"{what} on {owner} is not baked: bake it, save, and try again")
+        elif point_cache.use_disk_cache or point_cache.use_external:
+            found.append(f"{what} on {owner} is baked to files on disk: turn Disk Cache off, bake again, and save")
+
+    if scene.rigidbody_world:
+        cache("the rigid body simulation", scene.name, scene.rigidbody_world.point_cache)
     for obj in scene.objects:
         for mod in obj.modifiers:
-            if mod.type in {"CLOTH", "SOFT_BODY"} and not mod.point_cache.is_baked:
-                found.append(f"{mod.type.lower().replace('_', ' ')} on {obj.name}")
-            elif mod.type in {"FLUID", "DYNAMIC_PAINT"}:
-                found.append(f"{mod.type.lower().replace('_', ' ')} on {obj.name}")
-        found += [f"particles on {obj.name}" for p in obj.particle_systems if not p.point_cache.is_baked
-                  and p.settings.physics_type != "NO"]
-    groups = [*bpy.data.node_groups]
-    if any(node.type == "SIMULATION_OUTPUT" for group in groups for node in group.nodes):
-        found.append("a simulation in geometry nodes")
+            if mod.type in {"CLOTH", "SOFT_BODY"}:
+                cache(mod.type.lower().replace("_", " "), obj.name, mod.point_cache)
+            elif mod.type in {"FLUID", "DYNAMIC_PAINT", "OCEAN"} and not (mod.type == "OCEAN" and not mod.is_cached):
+                found.append(f"{mod.type.lower().replace('_', ' ')} on {obj.name} keeps files outside the scene, "
+                             "which cannot be sent: draw this scene on your own machine")
+        for system in obj.particle_systems:
+            if system.settings.physics_type != "NO" and system.settings.type != "HAIR":
+                cache("particles", obj.name, system.point_cache)
+    if any(node.type == "SIMULATION_OUTPUT" for group in bpy.data.node_groups for node in group.nodes):
+        found.append("a geometry nodes simulation cannot be sent: turn it into plain geometry first")
+    found += [f"the volume {v.filepath} is a file outside the scene, which cannot be sent" for v in bpy.data.volumes
+              if v.filepath and not v.packed_file]
+    found += [f"the Alembic or USD file {c.filepath} cannot be sent: turn it into plain geometry first"
+              for c in bpy.data.cache_files]
+    found += [f"the linked file {lib.filepath} is missing" for lib in bpy.data.libraries
+              if not Path(bpy.path.abspath(lib.filepath)).is_file()]
+    editor = scene.sequence_editor
+    if editor and scene.render.use_sequencer and any(s.type != "SOUND" for s in getattr(editor, "strips_all", [])):
+        found.append("the video sequencer is part of the picture: turn Sequencer off under Output, Post Processing")
+    if bpy.app.autoexec_fail:
+        found.append(f"it needs a script to run by itself ({bpy.app.autoexec_fail_message}), which is not done on a rented machine")
     return found
 
 
 def pack(settings):
     scene, out = bpy.context.scene, Path(settings["out"])
     r, c = scene.render, scene.cycles
-    problems = []
-    if scene.camera is None:
+    problems = cannot_travel(scene)
+    if scene.camera is None and not any(m.camera for m in scene.timeline_markers):
         problems.append("the scene has no camera")
-    problems += [f"{what} is not baked: bake it, save, and try again" for what in unbaked(scene)]
+    if r.use_border:
+        problems.append("only part of the picture is set to be drawn: turn Render Region off")
+    outside = [p for p in bpy.utils.blend_paths(absolute=True, packed=False, local=False) if p]
     movies = [i for i in bpy.data.images if i.source == "MOVIE" and i.users]
     for n, image in enumerate(movies):  # Blender cannot put a video inside the .blend: it travels beside it
         source = Path(bpy.path.abspath(image.filepath, library=image.library))
@@ -74,6 +95,11 @@ def pack(settings):
     r.image_settings.color_depth = "8"
     r.image_settings.compression = 15
     first, last = settings.get("frames") or (scene.frame_start, scene.frame_end)
+    if first < 0:
+        problems.append("the film starts before frame 0: move it to start at 0 or later")
+    picture = [v * r.resolution_percentage // 100 for v in (r.resolution_x, r.resolution_y)]  # as Blender rounds it
+    if any(v % 2 for v in picture):
+        problems.append(f"the picture is {picture[0]}x{picture[1]}, and a film needs even numbers: change the size")
     eevee = "EEVEE" in r.engine
     if not eevee and r.engine != "CYCLES":
         problems.append(f"the render engine is {r.engine}: choose Eevee or Cycles")
@@ -83,7 +109,7 @@ def pack(settings):
             bpy.ops.file.pack_libraries()
         bpy.ops.wm.save_as_mainfile(filepath=str(out), compress=True)
     say("SCENE", dict(problems=problems, engine="eevee" if eevee else "cycles", first=first, last=last,
-                      size=[round(v * r.resolution_percentage / 100) for v in (r.resolution_x, r.resolution_y)],
+                      size=picture, alpha=r.film_transparent, assets=outside,
                       samples=scene.eevee.taa_render_samples if eevee else c.samples, fps=r.fps / r.fps_base,
                       sound=bool(getattr(scene.sequence_editor, "strips_all", None)
                                  and any(s.type == "SOUND" for s in scene.sequence_editor.strips_all)),

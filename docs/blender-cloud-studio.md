@@ -1,5 +1,8 @@
 # Blender cloud studio
 
+**To draw a finished film on a rented card, use [one command](cloud-render.md).** This page is about the live session: one
+scene held open, here or on a rented machine, while you try poses, lenses and light. It also describes the older batch system.
+
 Experimental. A cloud account is optional. Two commands here rent a GPU and cost money: `blender_session.py start --cloud runpod`
 with `--authorize-spend`, and `blender_render.py batch submit` with `--approve-start` and the digest of a preview you approved.
 
@@ -16,7 +19,8 @@ with `--authorize-spend`, and `blender_render.py batch submit` with `--approve-s
 [SaladCloud for Blender renders](salad.md) has the price, the setup and what it cannot do. Marketplace hosts can read your files, so send no private scene there. For a few frames a rented GPU often loses to
 your own machine once startup is counted. Compare [whole sessions](blender/benchmarks/workloads.md) first.
 
-**Both rented paths, sessions and batches render Cycles only.** A spec defaults to EEVEE, so its colours, glow and shadows will differ.
+**Sessions and batches render Cycles only.** A spec defaults to EEVEE, so its colours, glow and shadows will differ. EEVEE does run on a
+RunPod card, and [the one command](cloud-render.md) uses it.
 A session switches the scene to Cycles without asking. Batch refuses a scene that is not set to Cycles.
 Compile for Cycles and look at the stills before you pay:
 

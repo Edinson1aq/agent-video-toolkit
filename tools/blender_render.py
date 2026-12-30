@@ -676,6 +676,7 @@ def spec_key(spec: Path, *settings) -> str:
 def from_cloud(args, spec: Path, out: Path, wanted: list[str], only: str | None) -> dict | None:
     """Build the scene here, have its frames drawn on a rented card, and put them where a local render leaves them."""
     import cloud_render
+    cloud_render.stop_on_signals()
     work, t = out / "cloud", time.time()
     key = spec_key(spec, args.res, args.engine, args.alpha, args.clips, only)
     built = ("checks.json", "still_points.json", "events.json", "scene.blend")

@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "lib/blender")]
 import cloud_render as cr  # noqa: E402
 
-INFO = dict(first=1, last=100, size=[64, 36], samples=64, engine="cycles", fps=24.0, files=[], sound=False)
+INFO = dict(first=1, last=100, size=[64, 36], samples=64, engine="cycles", fps=24.0, files=[], sound=False,
+            version=[5, 3], assets=[])
 
 
 def picture(path, size=(64, 36)):
@@ -87,7 +88,7 @@ class Limits(unittest.TestCase):
             info = {**INFO, **kw.pop("info", {})}
             quote = dict(gpu_usd_h=0.89, disk_allowance_usd_h=0.005, stock="LOW")
             with mock.patch.object(cr, "pack", return_value=info), \
-                    mock.patch.object(cr, "runpod_rate", return_value=quote), \
+                    mock.patch.object(cr, "runpod_rate", return_value=quote), mock.patch.object(cr, "check_clock"), \
                     mock.patch.object(cr, "runpod", return_value={}) as rented, \
                     mock.patch.object(cr, "salad", return_value={}) as many:
                 try:
@@ -139,26 +140,109 @@ class Limits(unittest.TestCase):
 
 class Stock(unittest.TestCase):
     def test_it_waits_for_a_card_and_then_rents_once(self):
-        import blender_pod
-        answers = [blender_pod.ProviderError("POST", 400), ValueError("Insufficient stock or rate above approved ceiling"), None]
-        calls = mock.Mock(side_effect=[a or "done" for a in answers])
+        calls = mock.Mock(side_effect=[cr.NoCard(), cr.NoCard(), "done"])
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(cr.wait_for_card(calls, 5, sleep=lambda s: None), "done")
         self.assertEqual(calls.call_count, 3)
 
-    def test_an_unclear_answer_is_never_repeated(self):
-        import blender_pod
-        for error in (blender_pod.ProviderError("POST", 500), blender_pod.ProviderError("POST", 401), RuntimeError("lost")):
-            calls = mock.Mock(side_effect=error)
-            with self.assertRaises(RuntimeError):
-                cr.wait_for_card(calls, 5, sleep=lambda s: None)
-            calls.assert_called_once()
-
     def test_it_gives_up_and_says_nothing_was_rented(self):
-        calls = mock.Mock(side_effect=ValueError("Insufficient stock"))
         clock = iter([0, 100, 400]).__next__
         with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(cr.Stop, "Nothing was rented"):
-            cr.wait_for_card(calls, 5, sleep=lambda s: None, clock=clock)
+            cr.wait_for_card(mock.Mock(side_effect=cr.NoCard), 5, sleep=lambda s: None, clock=clock)
+
+    def rent(self, error, row):
+        """One attempt whose lease fails with `error` after leaving `row` in the ledger."""
+        import blender_pod
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / "scratch/blender-sessions/pod-receipts.json"
+
+            @contextlib.contextmanager
+            def lease(*args, **kw):
+                ledger.write_text(json.dumps([row] if row else []))
+                raise error
+                yield
+            with mock.patch.object(cr, "ROOT", Path(tmp)), mock.patch.object(blender_pod, "lease", lease), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                cr.runpod(INFO, Path(tmp), Path(tmp), [1], 1, 600, 0.89)
+
+    def test_only_a_request_that_was_turned_down_is_tried_again(self):
+        import blender_pod
+        refused = dict(name="studio-a", status="rejected", id=None, reserved_usd=0, http_status=400)
+        with self.assertRaises(cr.NoCard):
+            self.rent(blender_pod.ProviderError("POST", 400), refused)
+        with self.assertRaises(cr.NoCard):
+            self.rent(ValueError("Insufficient stock or rate above approved ceiling"), None)
+
+    def test_the_same_error_after_renting_never_rents_again(self):
+        import blender_pod
+        rented = dict(name="studio-a", status="terminated", id="x", reserved_usd=1)
+        for error, row in ((blender_pod.ProviderError("PATCH", 400), rented),
+                           (blender_pod.ProviderError("POST", 500), dict(rented, status="pending", id=None)),
+                           (blender_pod.ProviderError("POST", 401), dict(rented, status="rejected", id=None, reserved_usd=0, http_status=401)),
+                           (RuntimeError("lost"), dict(rented, status="pending", id=None))):
+            with self.assertRaises(RuntimeError):
+                self.rent(error, row)
+
+
+class Clock(unittest.TestCase):
+    def test_a_wrong_clock_rents_nothing(self):
+        from email.utils import formatdate
+        import requests
+        for shift, stops in ((0, False), (30, False), (3600, True), (-86400, True)):
+            reply = SimpleNamespace(headers={"Date": formatdate(cr.time.time() + shift, usegmt=True)})
+            with mock.patch.object(requests, "get", return_value=reply):
+                if stops:
+                    with self.assertRaisesRegex(cr.Stop, "clock"):
+                        cr.check_clock("https://example.invalid")
+                else:
+                    cr.check_clock("https://example.invalid")
+        with mock.patch.object(requests, "get", side_effect=requests.ConnectionError), self.assertRaises(cr.Stop):
+            cr.check_clock("https://example.invalid")
+
+
+class Strangers(unittest.TestCase):
+    def test_odd_status_files_do_no_harm(self):
+        for raw in (None, b"", b"[]", b"nonsense", b'{"times": 3}', b'{"stage": "x", "times": {"a": 1}}', b'{"started": {}, "log": 7}'):
+            self.assertIsInstance(cr.read_status(raw), dict)
+        got = cr.read_status(json.dumps(dict(stage="failed", started="now", times={"3": 1.5, "4": "x", "5": True},
+                                             log=["\x1b[2Jhello\nthere" + "z" * 999])).encode())
+        self.assertEqual(got["times"], {3: 1.5})
+        self.assertEqual(got["ran"], 0)
+        self.assertEqual(cr.read_status(b'{"stage": "drawing", "started": 100, "at": 130}')["ran"], 30)
+        self.assertNotIn("\x1b", got["log"][0])
+        self.assertLessEqual(len(got["log"][0]), 200)
+
+    def test_only_a_png_of_the_right_size_is_opened(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "a.png"
+            Image.new("RGB", (64, 36)).save(path, format="BMP")
+            self.assertFalse(cr.good(path, [64, 36]))
+            path.write_bytes(b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 64 36\n")
+            self.assertFalse(cr.good(path, [64, 36]))
+
+
+class Film(unittest.TestCase):
+    def test_a_shorter_range_does_not_pick_up_frames_beyond_it(self):
+        with mock.patch("blender_render.ffmpeg") as made, mock.patch("blender_render.need_ffmpeg"):
+            cr.film(Path("f"), {**INFO, "first": 3, "last": 7}, Path("o.mp4"))
+        words = list(made.call_args.args)
+        self.assertEqual(words[words.index("-frames:v") + 1], 5)
+        self.assertEqual(words[words.index("-start_number") + 1], 3)
+
+    def test_two_windows_cannot_draw_the_same_film(self):
+        from blender_session import lock
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "w"
+            work.mkdir()
+            with lock(work / "in-use.lock"), self.assertRaisesRegex(cr.Stop, "another window"):
+                cr.draw(Path(tmp) / "a.blend", work, budget=1)
+
+    def test_a_changed_picture_outside_the_scene_starts_afresh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scene = Path(tmp) / "a.blend"
+            scene.write_bytes(b"x")
+            self.assertNotEqual(cr.keep(Path(tmp), INFO, scene), cr.keep(Path(tmp), {**INFO, "assets": ["other"]}, scene))
 
 
 class FakeSalad:
@@ -191,7 +275,7 @@ class FakeStore:
             pass
 
     def __init__(self):
-        self.files = {}
+        self.files, self.offline = {}, False
 
     def generate_presigned_url(self, op, Params, ExpiresIn):
         return "https://example.invalid/" + Params["Key"]
@@ -208,6 +292,8 @@ class FakeStore:
         return {"Body": io.BytesIO(self.files[Key])}
 
     def download_file(self, bucket, key, path):
+        if self.offline:
+            raise OSError("no network")
         Path(path).write_bytes(self.files[key])
 
     def delete_object(self, Bucket, Key):
@@ -215,7 +301,7 @@ class FakeStore:
 
     def get_paginator(self, _):
         return SimpleNamespace(paginate=lambda Bucket, Prefix: [
-            {"Contents": [{"Key": k} for k in list(self.files) if k.startswith(Prefix)]}])
+            {"Contents": [{"Key": k, "Size": len(self.files[k])} for k in list(self.files) if k.startswith(Prefix)]}])
 
 
 class Salad(unittest.TestCase):
@@ -255,6 +341,45 @@ class Salad(unittest.TestCase):
         self.assertIn("confirmed by Salad", text)
         self.assertEqual(len(api.bodies), 2)
 
+    def test_frames_that_could_not_be_downloaded_stay_and_are_fetched_next_time(self):
+        def act(store, data):
+            store.offline = True
+            for key in [k for k in store.files if k.endswith("plan-0")]:
+                for f in json.loads(store.files[key])["frames"]:
+                    store.files[key.rsplit("/", 1)[0] + f"/frames/{f:06d}.png"] = data
+        api = FakeSalad()
+        _, text, store = self.go(api, act=act)
+        self.assertIn("still in your storage", text)
+        self.assertEqual((api.there, len(store.files)), ({}, 6))
+        store.offline = False
+        prefix = next(iter(store.files)).split("frames/")[0]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch("file_transfer.get_r2_client", return_value=(store, {})):
+            folder = Path(tmp) / "frames-x"
+            folder.mkdir()
+            (Path(tmp) / "film-1-storage.json").write_text(json.dumps(dict(bucket="b", prefix=prefix, folder="frames-x")))
+            cr.leftovers(Path(tmp), folder, INFO)
+            self.assertEqual(len(list(folder.glob("0*.png"))), 6)
+        self.assertEqual(store.files, {})
+
+    def test_a_group_that_shows_up_late_is_still_deleted(self):
+        api = FakeSalad()
+        looks = iter([None, None])
+        find = api.find
+
+        def late(name):
+            for nothing in looks:
+                return nothing
+            api.there.setdefault(name, {}) if not api.gone else None
+            return find(name)
+        api.gone, real = False, api._call
+
+        def call(method, path, **kw):
+            api.gone = api.gone or method == "DELETE"
+            return real(method, path, **kw)
+        api.find, api._call = late, call
+        self.assertEqual(cr.salad_delete(api, ["a"], sleep=lambda s: None), [])
+        self.assertTrue(api.gone)
+
     def test_no_confirmed_stop_time_means_no_machine(self):
         api = FakeSalad(confirm=False)
         result, _, store = self.go(api)
@@ -276,6 +401,78 @@ class Salad(unittest.TestCase):
         self.assertIn("Every machine stopped", result)
         self.assertIn("no card", text)
         self.assertEqual(api.there, {})
+
+
+def has_blender():
+    import blender_render as br
+    return br.installed_blender() is not None
+
+
+@unittest.skipUnless(has_blender(), "needs Blender")
+class InBlender(unittest.TestCase):
+    """The scene check against real files. One Blender makes them all."""
+
+    MAKE = """
+import bpy, os
+def save(name, change):
+    bpy.ops.wm.read_factory_settings(use_empty=False)
+    s = bpy.context.scene
+    s.render.engine = 'CYCLES'; s.cycles.samples = 8; s.frame_end = 12
+    s.render.resolution_x, s.render.resolution_y = 128, 72
+    change(s)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(FOLDER, name + '.blend'))
+def picture(s, there):
+    path = os.path.join(FOLDER, 'wood.png')
+    image = bpy.data.images.new('wood', 8, 8); image.filepath_raw = path; image.file_format = 'PNG'; image.save()
+    image = bpy.data.images.load(path)
+    node = bpy.data.materials[0].node_tree.nodes.new('ShaderNodeTexImage'); node.image = image
+    if not there: image.filepath = os.path.join(FOLDER, 'gone.png')
+def scale(s): s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 1920, 1080, 33
+def cameras(s):
+    data = bpy.data.cameras.new('b'); other = bpy.data.objects.new('b', data); s.collection.objects.link(other)
+    first = s.camera; s.camera = None
+    s.timeline_markers.new('a', frame=1).camera = first; s.timeline_markers.new('b', frame=6).camera = other
+save('fine', lambda s: None)
+save('picture', lambda s: picture(s, True))
+save('gone', lambda s: picture(s, False))
+save('cloth', lambda s: bpy.data.objects['Cube'].modifiers.new('c', 'CLOTH'))
+save('region', lambda s: setattr(s.render, 'use_border', True))
+save('scale', scale)
+save('cameras', cameras)
+save('clear', lambda s: setattr(s.render, 'film_transparent', True))
+"""
+
+    @classmethod
+    def setUpClass(cls):
+        import subprocess
+        from blender_render import find_blender
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.folder = Path(cls.tmp.name)
+        script = cls.folder / "make.py"
+        script.write_text(f"FOLDER = {cls.tmp.name!r}\n" + cls.MAKE)
+        subprocess.run([find_blender(), "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(script)],
+                       check=True, capture_output=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def pack(self, name, **kw):
+        return cr.pack(self.folder / f"{name}.blend", self.folder / f"{name}-cloud", **kw)
+
+    def test_a_plain_scene_and_its_picture_travel(self):
+        info = self.pack("picture", size=[64, 36], samples=4)
+        self.assertEqual((info["size"], info["samples"], info["engine"], info["last"]), ([64, 36], 4, "cycles", 12))
+        self.assertIn(__import__("hashlib").sha256((self.folder / "wood.png").read_bytes()).hexdigest(), info["assets"])
+        self.assertTrue((self.folder / "picture-cloud/scene.blend").exists())
+        self.assertTrue(self.pack("clear")["alpha"])
+        self.pack("cameras")
+
+    def test_problems_are_named(self):
+        for name, words in (("gone", "gone.png"), ("cloth", "cloth on Cube is not baked"), ("region", "Render Region"),
+                            ("scale", "633x356")):
+            with self.assertRaisesRegex(cr.Stop, words):
+                self.pack(name)
 
 
 if __name__ == "__main__":

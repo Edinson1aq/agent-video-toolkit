@@ -1,6 +1,6 @@
 """On a SaladCloud machine, for tools/cloud_render.py: fetch the scene, keep Blender drawing, send frames as they finish.
 
-It holds no account keys, only links that stop working at the end of the rental. Drawing and sending run side by side, so
+It holds no account keys, only links to this film's own files, which stop working soon after its time limit. Drawing and sending run side by side, so
 the graphics card does not wait for the network. It never exits: a finished container has been started again, and billed."""
 
 import json

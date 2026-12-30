@@ -196,7 +196,7 @@ Read the file before using a tool in its row. Each holds the commands, the choic
 | `qc.py` (project, `--render`, `--layout`, loudness), sound effects on generated movement | `docs/qc.md` |
 | Burned captions, SRT and VTT | `docs/captions.md` |
 | Cloud GPU setup, FLUX.2 or Ideogram 4, image editing, upscaling, watermark removal | `docs/image-tools.md` |
-| Cheap rented GPUs for finished public Cycles scenes (SaladCloud, keys in `.env.cloud.local`) | `docs/salad.md` |
+| Drawing a finished Blender film on a rented card (`render --cloud`, `tools/cloud_render.py`): cost first, `--rent` only when the user agrees | `docs/cloud-render.md` |
 | Music, choosing a take, ducking, stock sound effects | `docs/music-and-sound.md` |
 | Cut-downs to 9:16 or 1:1, highlights, redub, NotebookLM branding | `docs/repurposing.md` |
 | Talking heads (SoulX is the default, SadTalker when Modal is unavailable) | `docs/soulx.md`, `docs/sadtalker.md` |
