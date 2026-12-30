@@ -145,11 +145,11 @@ Learned on a three minute film with 37 shots (23 December 2026).
 - **Split the work by what is seen.** A small picture in the corner of a slide can stay in EEVEE on the laptop at about a frame a
   second. Send the shots that fill the screen to [a rented GPU](../blender-cloud-studio.md).
 
-### Wait for the save
+### Check which scene you are rendering
 
-A render that starts while another process is still saving the scene uses the older version, and nothing fails. One film went
-out as the corrected take that way, with a fault still in eight frames. Wait for the builder to exit, then write the scene's
-checksum in the render's record.
+Rendering from an older scene file fails silently. One film went out as the corrected take that way, with a fault still in
+eight frames. A render that starts while another process is still saving can pick up the older version too. Wait for the
+builder to exit, check the file's name and time, then write the scene's checksum in the render's record.
 
 ## One talking face in front of a still camera: render each pose once
 

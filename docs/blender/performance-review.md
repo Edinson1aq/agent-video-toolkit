@@ -101,7 +101,7 @@ with the director.
 
 Give both builders the same brief and have each write one entry file with agreed function names. One script then renders both on the
 same sheet and in the same hard poses. In five rounds the best result was often one build with pieces of the other. The stills
-can pick the wrong one: a sleeve that won on stills let the arm through by 26 to 50 mm in motion. One reviewer judged these,
+can pick the wrong one: a cloak that won on stills let the arm through by 26 to 50 mm in motion. One reviewer judged these,
 and not blind.
 
 ## Check a second scene with a held prop
