@@ -39,6 +39,10 @@ can hide a finger spike or a whole arm passing through a shirt.
   above bare skin and an ear above a sleeve. Compare colour proportions so shadows on an arm still
   read as skin. Inspect the result with arms up. Leave room beside the widest part of the head,
   including a hat, and take that extra width out of the height of the reach.
+- The fitter now keeps such an arm on the arm. A model made with its arms straight out had its forearms and hands bound to the
+  neck, because they are at the height of the chin. When the arm came down they stayed out and the sleeve stretched between
+  as a wing. The log says how many vertices were kept on the arm, and how many above it were left to the head as hair or an
+  ear. A body whose arms hang lower than `below` gets the same weights as before.
 - On an apron, coat and dress the first solid row above the shoes was the hem. A starting estimate
   for hidden hips was at least 56 percent of the distance from ankle to shoulder, with knees halfway
   from ankle to hip. A cut just above the last gap split the apron. Cutting only below the gap with
