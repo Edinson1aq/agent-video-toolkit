@@ -29,6 +29,10 @@ secret with `HF_TOKEN`. The apps default to the name `huggingface-token`, but Mo
 template names it `huggingface-secret`. The tool detects that and sets `HF_SECRET_NAME`;
 `--hf-secret NAME` overrides it.
 
+**A slow first answer isn't a missing endpoint.** Two endpoints with large weights that had scaled to zero took 142 and 150
+seconds to answer, and a 90 second probe reported a working one as down. List the deployments first, then judge by a real
+result.
+
 ## AI Image Generation (FLUX.2 vs Ideogram 4)
 
 The toolkit has **two** text-to-image generators. They barely overlap, the deciding factor is

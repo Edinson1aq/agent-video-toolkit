@@ -319,6 +319,16 @@ the hall as before. 9 s to the cut. In a spec it is the set's `"lights": "off"` 
 - **Orla's hand** was 2 cm short of the handle from the lit opening's start (0.33 m behind the door); the dark
   opening starts them at 0.30.
 
+## Three things revisions taught
+
+- **Mending only the start of a transparent clip.** When a change ends partway through, render the new frames and one more, compare
+  that one with the old clip's frame at the same place, and join there. Ten clips needed only their first 113 to 223 frames.
+  About 45 dB PSNR between the new PNG and the old VP9 frame meant they matched.
+- **A partial join report can compare the wrong neighbours.** A check of seven chosen clips reported a jump between two that
+  had another clip between them in the film. Look at the full timeline before changing a pose.
+- **A sound in a pause needs `"edge": "end"`.** An offset counts from the start of the phrase unless you say so, and a 3.3
+  second effect meant for a 3.5 second pause played under the words.
+
 ## Closer shots and a line over the walk in
 
 A lecture filmed by one camera for four minutes reads as a slide deck with a figure in the corner. A segment's

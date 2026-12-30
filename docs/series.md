@@ -132,6 +132,13 @@ later and has not been tried for this.
 - Label the cut "not final art". Generated faces drift from board to board, and a board is not a character
   design.
 
+## When a film mends its own copy of a character
+
+A film can pin a dated copy of a character so that a later refit can't change approved shots. If the film then mends that copy,
+make it the default the same day or write down why not. Within a week one project had three dated copies beside the default:
+one identical, one older and one with a repair the default lacked, and no note said which to use. A change to the mesh or the
+weights has to go into the fit recipe instead of being copied across.
+
 ## Joining short films with their own closing beats
 
 **One production observation, December 2026.** Ten separately captioned 1280 × 720 films used a 30 fps timeline. The illustration pass sampled every other frame for a stepped motion effect and FFmpeg repeated those drawings at 30 fps. Six timelines ended on odd frame counts. Each of those picture streams gained one frame. The planned total was 22,654 frames, but decoding the films gave 22,660. Using the planned durations for every chapter would put the end of the last one 200 ms early.

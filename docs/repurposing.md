@@ -71,6 +71,13 @@ is required. Reruns overwrite outputs via temporary files and `os.replace`; `--d
   nor the `ass` filter, which many ffmpeg builds leave out. For karaoke captions inside a Remotion
   video, see `docs/captions.md` instead.
 
+**Look at the logo on the finished crop.** In one 9:16 cut a white logo nearly disappeared on the light, blurred fill. Check
+that corner while the fill moves, and use the dark mark or a solid pad where it fades.
+
+**Finding the same line in two edits.** To put an episode and its Short side by side, cross-correlate one distinctive recorded
+line with each mix (mono, 8 kHz, in 40 second windows). It found a shared passage at 138.833 s in one and 37.700 s in the
+other. Both have to use the same take.
+
 ## Transcript highlights
 
 `highlights.py` selects complete sentences, keeps the last repeated take (`--keep first` overrides),
