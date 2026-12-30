@@ -34,11 +34,28 @@ can hide a finger spike or a whole arm passing through a shirt.
 - A wrist can lie inside the torso and still pass a test for joints outside the mesh. Compare with
   the outline. A difference over 12 percent of body height revealed a bad fit. A wide cuff makes
   the narrowest part of the arm an unreliable wrist marker.
-- At shoulder height a horizontal arm can be mistaken for part of the head. Trace the arm to the
-  elbow. Compare the height above its centre with the thickness below it. On a toy, check for hair
-  above bare skin and an ear above a sleeve. Compare colour proportions so shadows on an arm still
-  read as skin. Inspect the result with arms up. Leave room beside the widest part of the head,
-  including a hat, and take that extra width out of the height of the reach.
+- A level hand can sit as high as the chin. In one fit the neck held both hands in place
+  when the arms came down, stretching the sleeves into wings. The log counts arm vertices
+  above `below` and reports hair or ears kept on the head. With no arm vertex above `below`,
+  the weights stay unchanged. On a bare shoulder the change spreads over `join` metres.
+- Check curls and ears between the shoulder and elbow. The fitter measures the median radius
+  underneath the arm in 2 cm slices square to the bone. Vertical slices made the top of a
+  sloping arm look too high. A slice missing its underside borrows the arm's median.
+  A sleeve hanging 25 cm hid a curl. Capping the radius at a fifth of the upper arm length
+  failed on short arms. On a 15 cm arm the cap was 3 cm for a real radius of 5.5 cm.
+  That put 23 vertices on the head. All 23 stayed on the arm with a cap 15 percent above
+  the median radius at the sides, clear of the hanging cloth. The fitter uses the underside
+  if the sides are missing and falls back to length only if both are missing.
+- A curl standing clear stays on the head even if black or the same colour as the shirt.
+  A curl matching the arm needs more clearance so a bulging sleeve stays on the arm.
+  For closer hair or an ear on a sleeve, compare colour proportions with the underside of
+  the arm. Sampling the hand failed on gloves and cuffs. Inspect the result with arms up.
+  Leave room beside the widest part of the head, including a hat, and take that extra width
+  out of the height of the reach.
+- Colour proportions on near-black cloth are mostly noise. A worn black sleeve with a bulge was taken for hair until cloth was
+  left out of that rule. Three limits remain, found on simple tubes. A shirt sleeve twice as tall as it is wide, or a shoulder
+  puffed to nearly twice the arm's radius, can still be taken for hair. Long hair hanging beside a level arm splits at about the
+  arm's top. A close curl in the arm's own colour can be taken for a bulge. Look at these with the arms down.
 - On an apron, coat and dress the first solid row above the shoes was the hem. A starting estimate
   for hidden hips was at least 56 percent of the distance from ankle to shoulder, with knees halfway
   from ankle to hip. A cut just above the last gap split the apron. Cutting only below the gap with
