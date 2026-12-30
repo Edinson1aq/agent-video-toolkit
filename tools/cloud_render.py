@@ -20,6 +20,7 @@ import io
 import json
 import math
 import os
+import re
 from pathlib import Path
 import signal
 import subprocess
@@ -34,6 +35,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 WORKER = ROOT / "lib/blender"
 IMAGE_BLENDER = (5, 3)  # what the pinned image holds
 LONGEST = 4 * 3600
+SILENCE = 180  # seconds without a word from the other end before giving up
 PER_FRAME = {"eevee": (0.4, 3.0), "cycles": (1.3, 9.0)}  # seconds at 1080p on an RTX 4090, from docs/cloud-render.md
 START = {"runpod": (45, 300), "salad": (120, 600)}       # seconds before the first frame
 SALAD_CPU, SALAD_MEMORY = 4, 16384
@@ -212,6 +214,30 @@ def runpod_rate(gpu="4090"):
     return blender_pod.inspect_cloud(SimpleNamespace(op="quote", gpu=gpu, max_seconds=600))
 
 
+def delete_later(ledger: Path, entry: dict, *, sleep=time.sleep, clock=time.monotonic) -> dict:
+    """The connection was down when the machine should have been deleted. Keep asking until it is gone."""
+    import blender_pod
+    from blender_session import lock, write
+    say("Could not reach RunPod to delete the machine. Trying for 10 minutes. Leave this running")
+    end = clock() + 600
+    while True:
+        try:
+            blender_pod.terminate("pods/" + entry["id"])
+            break
+        except Exception:  # noqa: BLE001 (whatever went wrong, the machine still has to go)
+            if clock() > end:
+                return entry
+            sleep(10)
+    with lock(ledger.parent / "pod.lock"):
+        rows = json.loads(ledger.read_text())
+        entry = next(e for e in rows if e["name"] == entry["name"])
+        elapsed = time.time() - entry["started"]
+        entry.update(estimated_usd=entry.get("estimated_usd", 0) * elapsed / max(entry.get("elapsed_s", elapsed), 1),
+                     elapsed_s=elapsed, status="terminated")
+        write(ledger, rows)
+    return entry
+
+
 def runpod(info, work: Path, folder: Path, todo, budget, limit, rate):
     import blender_channel
     import blender_pod
@@ -225,11 +251,11 @@ def runpod(info, work: Path, folder: Path, todo, budget, limit, rate):
                            authorize_spend=True, provision_timeout=min(420, limit), budget_usd=budget + 0.01,
                            project_budget_usd=spent + budget + 0.01, max_hourly_usd=rate)
     progress, end, times = Progress(info, todo, rate, limit, 1), time.monotonic() + limit, {}
-    wanted, home, trouble = {f"{f:06d}.png" for f in todo}, set(), 0
+    wanted, home, heard = {f"{f:06d}.png" for f in todo}, set(), time.monotonic()
     try:
         with blender_pod.lease(args, place, {}, end, progress=lambda d: say(f"  {d['stage'].replace('_', ' ')}, {d['elapsed_s']:.0f} s")) as pod:
-            ssh = lambda command, **kw: subprocess.run(pod.ssh + [command], capture_output=True, timeout=max(  # noqa: E731
-                20, min(600, end - time.monotonic())), **({"stdin": subprocess.DEVNULL} | kw if "input" not in kw else kw))
+            ssh = lambda command, wait=120, **kw: subprocess.run(pod.ssh + [command], capture_output=True, timeout=max(  # noqa: E731
+                20, min(wait, end - time.monotonic())), **({"stdin": subprocess.DEVNULL} | kw if "input" not in kw else kw))
             (work / "plan.json").write_text(json.dumps(dict(frames=todo, backends=["OPTIX", "CUDA"])))
             buffer = io.BytesIO()
             import tarfile
@@ -238,29 +264,32 @@ def runpod(info, work: Path, folder: Path, todo, budget, limit, rate):
                              *(work / n for n in info["files"])]:
                     tar.add(path, path.name)
             sent = time.monotonic()
-            if ssh("mkdir -p /tmp/film/frames && tar -xf - -C /tmp/film", input=buffer.getvalue()).returncode:
+            if ssh("mkdir -p /tmp/film/frames && tar -xf - -C /tmp/film", wait=600, input=buffer.getvalue()).returncode:
                 raise Stop("The scene could not be sent to the machine")
             say(f"Scene sent, {len(buffer.getvalue()) / 1e6:.1f} MB in {time.monotonic() - sent:.0f} s")
             # Every stream is closed, or SSH waits for the whole film before it returns
             ssh("(cd /tmp/film; blender -b --factory-startup --disable-autoexec scene.blend --python-exit-code 1 "
                 "-P cloud_frames.py -- draw plan.json frames > log 2>&1; echo CLOUD-EXIT $? >> log) "
                 "< /dev/null > /dev/null 2>&1 &")
+            heard = time.monotonic()
             while True:
                 time.sleep(2)
                 if time.monotonic() > end - 45:
                     raise Stop(f"Time is up. {len(home)} new frames kept: run it again to finish")
+                # The log first: when it says Blender has ended, the list of frames read after it is complete.
                 # The names already sent are remembered on the machine, so each frame crosses once
                 try:
+                    said = ssh("grep -a -E '^CLOUD-|Error|No graphics|Eevee is' /tmp/film/log; true")
                     reply = ssh("cd /tmp/film/frames && touch ../sent && ls | grep -E '^[0-9]+\\.png$' | grep -vxFf ../sent "
-                                "| head -60 > ../now; tar -cf - -T ../now")
-                    log = ssh("grep -a -E '^CLOUD-|Error|No graphics|Eevee is' /tmp/film/log").stdout.decode(errors="replace")
-                    trouble = 0 if reply.returncode == 0 else trouble + 1
+                                "| head -20 > ../now; tar -cf - -T ../now")
+                    fine = said.returncode == reply.returncode == 0
                 except (OSError, subprocess.TimeoutExpired):
-                    trouble += 1
-                if trouble:
-                    if trouble > 5:
+                    fine = False
+                if not fine:
+                    if time.monotonic() - heard > SILENCE:
                         raise Stop(f"Lost touch with the machine. {len(home)} new frames kept: run it again to finish")
                     continue
+                heard, log = time.monotonic(), said.stdout.decode(errors="replace")
                 if reply.stdout:
                     fresh = []
                     with tarfile.open(fileobj=io.BytesIO(reply.stdout)) as tar:
@@ -291,18 +320,24 @@ def runpod(info, work: Path, folder: Path, todo, budget, limit, rate):
         rows = json.loads(ledger.read_text())[len(earlier):] if ledger.exists() else []
         # Only a request RunPod turned down outright, or one never sent. Anything after that may have cost money
         turned_down = len(rows) == 1 and blender_pod.rejected(rows[0]) and rows[0].get("http_status") == 400
+        if not rows and "Insufficient stock" in str(error) and (now := runpod_rate()["gpu_usd_h"]) > rate:
+            raise Stop(f"The price rose to ${now:.2f} an hour just now. Nothing was rented. Run it again to see the new sum") from None
         if turned_down or (not rows and "Insufficient stock" in str(error)):
             raise NoCard from None
         raise
     finally:
-        after = json.loads(ledger.read_text()) if ledger.exists() else []
-        mine = after[len(earlier):]
-        for entry in mine:
-            if entry["status"] == "terminated":
-                say(f"Machine deleted, confirmed by RunPod. About ${entry.get('estimated_usd', 0):.3f} "
-                    f"for {entry.get('elapsed_s', 0):.0f} s. The bill can take a day")
-            elif entry["status"] != "rejected":
-                say(f"CHECK THIS NOW: machine {entry['name']} may still be running. Look at the RunPod console")
+        with blender_pod.defer_shutdown():  # a second Ctrl-C waits for this
+            for entry in (json.loads(ledger.read_text()) if ledger.exists() else [])[len(earlier):]:
+                if entry["status"] == "cleanup required" and entry.get("id"):
+                    entry = delete_later(ledger, entry)
+                if entry["status"] == "terminated":
+                    say(f"Machine deleted, confirmed by RunPod. About ${entry.get('estimated_usd', 0):.3f} "
+                        f"for {entry.get('elapsed_s', 0):.0f} s. The bill can take a day")
+                elif entry["status"] != "rejected":
+                    say(f"CHECK THIS NOW: machine {entry['name']} may still be running. RunPod was told to stop it at "
+                        f"{datetime.fromtimestamp(entry['started'] + limit):%H:%M}. Look at the RunPod console and delete it there")
+                    if entry["status"] == "pending":
+                        say(f"If no such machine is there: uv run tools/blender_pod.py resolve {entry['name']} --confirm-no-creation")
     return times
 
 
@@ -333,13 +368,15 @@ def salad_delete(api, names, *, sleep=None) -> list[str]:
         for _ in range(12):
             for name in [n for n, seen in absent.items() if seen < 3]:
                 try:
-                    if api.find(name) is None:
-                        absent[name] += 1
-                    else:
-                        absent[name] = 0
+                    there = api.find(name) is not None
+                except Exception:  # noqa: BLE001 (no usable answer: ask for the deletion all the same)
+                    there = True
+                absent[name] = 0 if there else absent[name] + 1
+                if there:
+                    try:
                         api._call("DELETE", "/" + name, missing=True)
-                except Exception:  # noqa: BLE001 (one refused call must not leave the others running)
-                    absent[name] = 0
+                    except Exception:  # noqa: BLE001 (one refused call must not leave the others running)
+                        pass
             if all(seen >= 3 for seen in absent.values()):
                 break
             (sleep or time.sleep)(3)
@@ -363,8 +400,13 @@ def read_status(raw: bytes | None) -> dict:
         ran = data["at"] - data["started"] if number(data.get("at")) and number(data.get("started")) else 0
         return dict(stage=plain(data.get("stage")), times=times, ran=min(max(float(ran), 0.0), LONGEST),
                     log=[plain(line) for line in list(data.get("log", []))[-3:]])
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
         return {}
+
+
+def largest(info) -> int:
+    """More bytes than an 8-bit PNG of this size can need. Anything bigger is not one of our frames."""
+    return info["size"][0] * info["size"][1] * 4 + 1_000_000
 
 
 def bring_home(client, bucket, key, target: Path, size) -> bool:
@@ -394,7 +436,8 @@ def leftovers(work: Path, folder: Path, info: dict):
         pages = client.get_paginator("list_objects_v2").paginate(Bucket=old["bucket"], Prefix=old["prefix"])
         for item in [i for page in pages for i in page.get("Contents", [])]:
             name = item["Key"].removeprefix(old["prefix"] + "frames/")
-            if name in {f"{f:06d}.png" for f in range(info["first"], info["last"] + 1)} and not good(folder / name, info["size"]):
+            # Any frame of this film, wanted today or not: it was paid for
+            if re.fullmatch(r"[0-9]{6}\.png", name) and item["Size"] <= largest(info) and not good(folder / name, info["size"]):
                 bring_home(client, old["bucket"], item["Key"], folder / name, info["size"])
             client.delete_object(Bucket=old["bucket"], Key=item["Key"])
         record.unlink()
@@ -403,6 +446,7 @@ def leftovers(work: Path, folder: Path, info: dict):
 def salad(info, work: Path, folder: Path, todo, budget, limit, machines, priority):
     import blender_channel
     from blender_market import connect
+    from blender_pod import defer_shutdown
     from file_transfer import get_r2_client
     client, config = get_r2_client()
     if client is None:
@@ -415,17 +459,16 @@ def salad(info, work: Path, folder: Path, todo, budget, limit, machines, priorit
 
     def read(key):
         try:
-            return client.get_object(Bucket=bucket, Key=prefix + key)["Body"].read()
+            return client.get_object(Bucket=bucket, Key=prefix + key)["Body"].read(4_000_000)
         except client.exceptions.NoSuchKey:
             return None
 
     keys = {f"{prefix}frames/{f:06d}.png": f for f in todo}
-    largest = info["size"][0] * info["size"][1] * 4 + 1_000_000  # an 8-bit picture is never bigger
 
     def arrived():
         pages = client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix + "frames/")
         return {keys[item["Key"]] for page in pages for item in page.get("Contents", [])
-                if item["Key"] in keys and item["Size"] <= largest}
+                if item["Key"] in keys and item["Size"] <= largest(info)}
 
     def fetch(frame) -> bool:
         return bring_home(client, bucket, f"{prefix}frames/{frame:06d}.png", folder / f"{frame:06d}.png", info["size"])
@@ -472,19 +515,30 @@ def salad(info, work: Path, folder: Path, todo, budget, limit, machines, priorit
                     raise Stop("Salad did not confirm the stop time, so the machine was deleted. Nothing was drawn")
             say(f"{machines} machines asked for. Salad has confirmed that each stops by itself")
             # A frame counts as done once it is in storage: the machines are deleted then, not after the slower trip home
-            stored, coming = set(), {}
-            while len(stored) < len(todo):
+            stored, coming, heard = set(), {}, time.time()
+
+            def look():
+                nonlocal stored
                 stored = arrived()
                 for frame in stored - coming.keys():
                     coming[frame] = pool.submit(fetch, frame)
                 for frame, job in list(coming.items()):
-                    if job.done() and not job.result():  # not a whole picture: another machine, or the next run, draws it
+                    if not job.done():
+                        continue
+                    if job.exception():  # the network here: the picture is safe in storage, so ask again
+                        coming[frame] = pool.submit(fetch, frame)
+                    elif not job.result():  # not a whole picture: another machine, or the next run, draws it
                         client.delete_object(Bucket=bucket, Key=f"{prefix}frames/{frame:06d}.png")
                         stored.discard(frame)
                         del coming[frame]
                 put("done", json.dumps(sorted(stored)).encode())
-                for n in list(names):
+                for n in names:
                     if n in closing:
+                        if "ended" not in states[n]:  # it costs money until it is really gone
+                            if api.find(names[n]) is None:
+                                states[n]["ended"] = time.time()
+                            else:
+                                api._call("DELETE", "/" + names[n], missing=True)
                         continue
                     state = read_status(read(f"status-{n}"))
                     if not state:
@@ -492,31 +546,43 @@ def salad(info, work: Path, folder: Path, todo, budget, limit, machines, priorit
                     if n not in begun:
                         begun[n] = max(time.time() - state["ran"], clock)
                         say(f"  machine {n + 1} running after {time.time() - clock:.0f} s")
-                    if state["stage"] == "failed":
-                        say(f"  machine {n + 1} failed. It said: " + " | ".join(state["log"]))
                     states[n] = state
                     times.update({f: s for f, s in state["times"].items() if f in keys.values()})
-                    if state["stage"] in ("finished", "failed"):  # asked now, and confirmed with the others at the end
-                        api._call("DELETE", "/" + names[n], missing=True)
-                        states[n]["ended"] = time.time()
+                    if state["stage"] in ("finished", "failed"):
+                        if state["stage"] == "failed":
+                            say(f"  machine {n + 1} failed. It said: " + " | ".join(state["log"]))
                         closing.add(n)
+                        api._call("DELETE", "/" + names[n], missing=True)
+
+            while True:
+                try:
+                    look()
+                    heard = time.time()
+                except Exception as error:  # noqa: BLE001 (a dropped connection or a busy service: the machines draw on)
+                    if time.time() - heard > SILENCE:
+                        raise Stop(f"Lost touch with the service ({type(error).__name__}). Run it again to finish") from None
+                    time.sleep(5)
                 progress.update(len(stored), list(times.values()))
-                if len(closing) == machines and len(stored) < len(todo) and len(stored := arrived()) < len(todo):
+                if len(stored) >= len(todo):
+                    break
+                if len(closing) == machines and len(stored := arrived()) < len(todo):
                     raise Stop(f"Every machine stopped. {len(stored)} new frames kept: run it again to finish")
                 if time.time() > end - 20:
                     raise Stop(f"Time is up. {len(stored)} new frames kept: run it again to finish")
                 time.sleep(2)
         finally:
-            left = salad_delete(api, names.values())
-            over = time.time()
-            ran = sum(states.get(n, {}).get("ended", over) - at for n, at in begun.items())
-            if left:
-                say("CHECK THIS NOW: could not confirm these are gone: " + ", ".join(left)
-                    + f". Salad was told to stop them at {datetime.fromtimestamp(end):%H:%M}. Look at the Salad portal")
-            else:
-                record.unlink(missing_ok=True)
-                say(f"All machines deleted, confirmed by Salad. They ran {ran:.0f} s in all, about ${ran * rate / 3600:.3f}. "
-                    "The bill can take a day")
+            with defer_shutdown():  # a second Ctrl-C waits until the machines are gone and this has said so
+                say("Deleting the machines")
+                left = salad_delete(api, names.values())
+                over = time.time()
+                ran = sum(states.get(n, {}).get("ended", over) - at for n, at in begun.items())
+                if left:
+                    say("CHECK THIS NOW: could not confirm these are gone: " + ", ".join(left)
+                        + f". Salad was told to stop them at {datetime.fromtimestamp(end):%H:%M}. Look at the Salad portal")
+                else:
+                    record.unlink(missing_ok=True)
+                    say(f"All machines deleted, confirmed by Salad. They ran {ran:.0f} s in all, about ${ran * rate / 3600:.3f}. "
+                        "The bill can take a day")
             # Nothing is rented any more: bring home what was paid for, and only then empty the storage
             for job in [pool.submit(fetch, f) for f in arrived() if not good(folder / f"{f:06d}.png", info["size"])]:
                 try:
@@ -576,6 +642,8 @@ def _draw(scene, work, provider, budget, rent, machines, public, size, samples, 
     info["spec"] = bool(key)
     folder = keep(work, info, scene, key)
     leftovers(work, folder, info)
+    for note in info.get("notes", []):
+        say("NOTE      " + note)
     todo = missing(folder, info)
     if not todo:
         say(f"All {info['last'] - info['first'] + 1} frames are already here")

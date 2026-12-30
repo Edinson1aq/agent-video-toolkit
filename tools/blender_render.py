@@ -676,7 +676,23 @@ def spec_key(spec: Path, *settings) -> str:
 def from_cloud(args, spec: Path, out: Path, wanted: list[str], only: str | None) -> dict | None:
     """Build the scene here, have its frames drawn on a rented card, and put them where a local render leaves them."""
     import cloud_render
+    from blender_session import lock
     cloud_render.stop_on_signals()
+    (out / "cloud").mkdir(parents=True, exist_ok=True)
+    try:
+        with lock(out / "cloud/building.lock"):
+            return _from_cloud(args, spec, out, wanted, only)
+    except KeyboardInterrupt:
+        raise RuntimeError("Stopped. Finished frames are kept: run it again to go on") from None
+    except (cloud_render.Stop, RuntimeError, ValueError, OSError) as e:
+        busy = str(e).startswith("Already busy: ") and str(out / "cloud") in str(e)
+        raise RuntimeError("This film is already being drawn from another window" if busy else str(e)) from None
+    except Exception as e:  # noqa: BLE001 (a storage or service library's own error: the machines are deleted by now)
+        raise RuntimeError(f"{type(e).__name__}: {e}") from None
+
+
+def _from_cloud(args, spec: Path, out: Path, wanted: list[str], only: str | None) -> dict | None:
+    import cloud_render
     work, t = out / "cloud", time.time()
     key = spec_key(spec, args.res, args.engine, args.alpha, args.clips, only)
     built = ("checks.json", "still_points.json", "events.json", "scene.blend")
@@ -693,14 +709,9 @@ def from_cloud(args, spec: Path, out: Path, wanted: list[str], only: str | None)
         (work / "key").write_text(key)
     shots = [s for s in checks["shots"] if s["id"] in wanted]
     span = [min(s["frames"][0] for s in shots), max(s["frames"][1] for s in shots)] if args.clips else None
-    try:
-        found = cloud_render.draw(out / "scene.blend", work, provider=args.cloud, budget=args.budget_usd,
-                                  rent=args.rent, machines=args.machines, public=args.public, priority=args.priority,
-                                  frames=span, key=key, wait=args.wait)
-    except (cloud_render.Stop, ValueError, OSError) as e:
-        raise RuntimeError(str(e)) from None
-    except KeyboardInterrupt:
-        raise RuntimeError("Stopped. Finished frames are kept: run it again to go on") from None
+    found = cloud_render.draw(out / "scene.blend", work, provider=args.cloud, budget=args.budget_usd,
+                              rent=args.rent, machines=args.machines, public=args.public, priority=args.priority,
+                              frames=span, key=key, wait=args.wait)
     if found is None:
         return None
     info, folder = found

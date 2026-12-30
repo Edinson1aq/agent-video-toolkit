@@ -18,10 +18,19 @@ do it. `--clips` and `--alpha` work with a spec as they do on your own machine.
 
 | | Use |
 |---|---|
-| Trying a pose, a face or the light | Your own machine, small: `check`, or `render --res 640x360`. If that is too slow, keep one rented machine open with a [live session](blender-cloud-studio.md) |
+| Trying a pose, a face or the light | Your own machine, small: `check`, or `render --res 640x360`. No graphics card? [Ask for one picture](#one-picture-to-look-at) |
 | Making the finished film | This page |
 
 Judge the movement in a small draft first. A rented card draws a mistake just as fast.
+
+### One picture to look at
+
+```bash
+uv run tools/cloud_render.py scene.blend --frames 300-300 --budget-usd 0.12 --rent
+```
+
+From nothing rented to the picture on this computer took 53 seconds and about USD 0.01. It is a PNG, in the folder the command
+names. For many tries in a row, keep one machine open with a [live session](blender-cloud-studio.md) (Cycles only).
 
 ## Which service
 
@@ -29,7 +38,7 @@ Judge the movement in a small draft first. A rented card draws a mistake just as
 |---|---|---|
 | Eevee, the toolkit's default | **Yes** | **No.** It draws on the processor, at 18 to 25 s a frame, so the tool refuses |
 | Cycles | Yes | Yes |
-| Who can read your files | Nobody else rents the machine | The owner of each PC, a stranger |
+| Who can read your files | RunPod, in a data centre | The owner of each PC, a stranger |
 | Machines at once | One | Up to 10 |
 | Also needs | Nothing | A [Salad key](projects/cloud-rendering/research/setup.md#saladcloud) and an R2 bucket (`R2_*` in `.env`) |
 | Price of an RTX 4090 on 30 December 2026 | USD 0.89 an hour | USD 0.347 an hour |
@@ -40,9 +49,21 @@ Start with RunPod. Salad is worth the extra setup for a long Cycles film that an
 
 One public scene, `examples/blender-disk-panic`: 540 frames at 1920x1080, on 30 December 2026.
 
-MEASURED
+| The whole film | This took | Cost, by the clock | Seconds a frame |
+|---|---|---|---|
+| Eevee, one RunPod machine | 6 minutes | USD 0.07 | 0.43 |
+| Eevee, an M4 MacBook, if it did nothing else | about 15 minutes | | 1.6 to 1.9 |
+| Cycles, 64 samples, one RunPod machine | 13 minutes | USD 0.19 | 1.29 |
+| Cycles, 64 samples, five Salad machines | 7 minutes, twice | USD 0.13, twice | 1.42 |
+| Cycles, 64 samples, the same MacBook | about 1 hour 45 minutes | | 11.3 to 11.8 |
 
-One scene and one evening, so read it as a guide. A heavier scene takes longer everywhere.
+The MacBook rows are worked out from a few timed frames. The others are whole films, from the command to the MP4. The costs are
+running time at the hourly price. The bills had not been posted yet.
+
+**So for Cycles, Salad was cheaper and faster here.** It was cheaper because its hourly price is lower, and faster because five
+machines worked at once. For Eevee, RunPod is the only choice of the two, and the cheapest film on this page.
+
+One scene and one evening, so read it as a guide. A heavier scene takes longer everywhere, and pays back the wait for a machine sooner.
 
 * **Eevee looks the same.** Frames from the rented card and from a Mac differed by at most a few levels of 255 in the frames
   compared, so part of a film can be drawn in each place.
@@ -61,8 +82,8 @@ One scene and one evening, so read it as a guide. A heavier scene takes longer e
   comes from the service.
 * After eight frames the tool knows how long yours take. If the rest will not fit, it stops, keeps the frames and says what
   budget would.
-* Ctrl-C deletes the machines. Wait for the line that says so.
-* Unsure? `uv run tools/cloud_render.py --running` lists anything that may still cost money.
+* Ctrl-C deletes the machines. Wait for the line that says so. If it says `CHECK THIS NOW` instead, do.
+* Unsure? `uv run tools/cloud_render.py --running` lists what this toolkit has rented and not yet deleted.
 
 ## If it stops
 
@@ -74,7 +95,11 @@ Run the same command again. Finished frames are kept and only the missing ones a
 | `the picture ... is missing` | Fix the path in Blender (File, External Data, Find Missing Files) |
 | `... samples is a lot` | Blender's default is 4096. Add `--samples 64` and look at one frame first |
 | `Your Blender is ...` | The rented Blender is 5.3. Save the file from 5.3 or older |
-| `CHECK THIS NOW` | Open the service's website and delete the machine it names |
+| `CHECK THIS NOW` | Open the service's website and delete the machine it names. For RunPod it may also print a command that clears the record afterwards |
+| `finished frames are still in your storage` | Your connection dropped. Run it again: it fetches them first |
+
+The links a Salad machine gets work for up to 15 minutes after its time limit, and allow writing into that film's folder in
+your bucket. A separate bucket with a rule that empties it after a day keeps that away from your other files.
 
 A `.blend` you made yourself comes back silent: add the sound with `--audio mix.wav`.
 

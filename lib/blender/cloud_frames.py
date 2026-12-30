@@ -34,27 +34,33 @@ def cannot_travel(scene):
         cache("the rigid body simulation", scene.name, scene.rigidbody_world.point_cache)
     for obj in scene.objects:
         for mod in obj.modifiers:
+            if not mod.show_render:
+                continue
             if mod.type in {"CLOTH", "SOFT_BODY"}:
                 cache(mod.type.lower().replace("_", " "), obj.name, mod.point_cache)
             elif mod.type in {"FLUID", "DYNAMIC_PAINT", "OCEAN"} and not (mod.type == "OCEAN" and not mod.is_cached):
                 found.append(f"{mod.type.lower().replace('_', ' ')} on {obj.name} keeps files outside the scene, "
                              "which cannot be sent: draw this scene on your own machine")
         for system in obj.particle_systems:
-            if system.settings.physics_type != "NO" and system.settings.type != "HAIR":
+            hair = system.settings.type == "HAIR"
+            if system.use_hair_dynamics if hair else system.settings.physics_type != "NO":
                 cache("particles", obj.name, system.point_cache)
-    if any(node.type == "SIMULATION_OUTPUT" for group in bpy.data.node_groups for node in group.nodes):
+    if any(node.type == "SIMULATION_OUTPUT" for group in bpy.data.node_groups if group.users for node in group.nodes):
         found.append("a geometry nodes simulation cannot be sent: turn it into plain geometry first")
     found += [f"the volume {v.filepath} is a file outside the scene, which cannot be sent" for v in bpy.data.volumes
-              if v.filepath and not v.packed_file]
+              if v.users and v.filepath and not v.packed_file]
     found += [f"the Alembic or USD file {c.filepath} cannot be sent: turn it into plain geometry first"
-              for c in bpy.data.cache_files]
+              for c in bpy.data.cache_files if c.users]
     found += [f"the linked file {lib.filepath} is missing" for lib in bpy.data.libraries
               if not Path(bpy.path.abspath(lib.filepath)).is_file()]
     editor = scene.sequence_editor
-    if editor and scene.render.use_sequencer and any(s.type != "SOUND" for s in getattr(editor, "strips_all", [])):
+    if editor and scene.render.use_sequencer and any(s.type != "SOUND" and not s.mute for s in getattr(editor, "strips_all", [])):
         found.append("the video sequencer is part of the picture: turn Sequencer off under Output, Post Processing")
-    if bpy.app.autoexec_fail:
-        found.append(f"it needs a script to run by itself ({bpy.app.autoexec_fail_message}), which is not done on a rented machine")
+    # A plain sum is worked out without Python. Anything else needs a script to run by itself, which is off out there
+    owners = set(bpy.data.user_map()) | {o.node_tree for o in bpy.data.user_map() if getattr(o, "node_tree", None)}
+    found += [f"a driver on {owner.name} needs Python ({curve.driver.expression}): bake it to keyframes, or make it a plain sum"
+              for owner in owners if getattr(owner, "animation_data", None) for curve in owner.animation_data.drivers
+              if curve.driver.type == "SCRIPTED" and not curve.driver.is_simple_expression]
     return found
 
 
@@ -108,7 +114,9 @@ def pack(settings):
         if bpy.data.libraries:
             bpy.ops.file.pack_libraries()
         bpy.ops.wm.save_as_mainfile(filepath=str(out), compress=True)
-    say("SCENE", dict(problems=problems, engine="eevee" if eevee else "cycles", first=first, last=last,
+    notes = [f"the script {text.name} inside the scene does not run on a rented machine. Fine for a rig's buttons, "
+             "wrong if it moves or changes anything" for text in bpy.data.texts if text.use_module]
+    say("SCENE", dict(problems=problems, notes=notes, engine="eevee" if eevee else "cycles", first=first, last=last,
                       size=picture, alpha=r.film_transparent, assets=outside,
                       samples=scene.eevee.taa_render_samples if eevee else c.samples, fps=r.fps / r.fps_base,
                       sound=bool(getattr(scene.sequence_editor, "strips_all", None)

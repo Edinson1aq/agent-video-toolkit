@@ -175,13 +175,32 @@ class Stock(unittest.TestCase):
 
     def test_the_same_error_after_renting_never_rents_again(self):
         import blender_pod
-        rented = dict(name="studio-a", status="terminated", id="x", reserved_usd=1)
+        rented = dict(name="studio-a", status="terminated", id="x", reserved_usd=1, started=1.0)
         for error, row in ((blender_pod.ProviderError("PATCH", 400), rented),
                            (blender_pod.ProviderError("POST", 500), dict(rented, status="pending", id=None)),
                            (blender_pod.ProviderError("POST", 401), dict(rented, status="rejected", id=None, reserved_usd=0, http_status=401)),
                            (RuntimeError("lost"), dict(rented, status="pending", id=None))):
             with self.assertRaises(RuntimeError):
                 self.rent(error, row)
+
+
+    def test_a_machine_that_could_not_be_deleted_is_asked_again_until_it_is_gone(self):
+        import blender_pod
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Path(tmp) / "pod-receipts.json"
+            entry = dict(name="studio-a", id="x", status="cleanup required", started=cr.time.time() - 100,
+                         elapsed_s=50, estimated_usd=0.01, reserved_usd=1)
+            ledger.write_text(json.dumps([entry]))
+            with mock.patch.object(blender_pod, "terminate", side_effect=[RuntimeError("down"), RuntimeError("down"), None]) as asked, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                done = cr.delete_later(ledger, entry, sleep=lambda s: None)
+            self.assertEqual((done["status"], asked.call_count), ("terminated", 3))
+            self.assertAlmostEqual(done["estimated_usd"], 0.02, places=3)
+            self.assertEqual(json.loads(ledger.read_text())[0]["status"], "terminated")
+            clock = iter([0, 700]).__next__
+            with mock.patch.object(blender_pod, "terminate", side_effect=RuntimeError("down")), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cr.delete_later(ledger, entry, sleep=lambda s: None, clock=clock)["status"], "cleanup required")
 
 
 class Clock(unittest.TestCase):
@@ -361,6 +380,45 @@ class Salad(unittest.TestCase):
             self.assertEqual(len(list(folder.glob("0*.png"))), 6)
         self.assertEqual(store.files, {})
 
+    def test_deletion_is_asked_for_even_when_the_list_makes_no_sense(self):
+        api = SimpleNamespace(find=mock.Mock(side_effect=KeyError("odd")), _call=mock.Mock())
+        self.assertEqual(cr.salad_delete(api, ["a"], sleep=lambda s: None), ["a"])
+        api._call.assert_called_with("DELETE", "/a", missing=True)
+
+    def test_ctrl_c_while_deleting_waits_and_every_group_is_asked(self):
+        import signal
+        asked = []
+
+        def call(method, path, **kw):
+            if not asked:
+                signal.raise_signal(signal.SIGINT)
+            asked.append(path)
+        # A job started in the background has Ctrl-C switched off, and this test needs it
+        self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, signal.default_int_handler))
+        there = {"a", "b"}
+        api = SimpleNamespace(find=lambda n: {} if n in there and f"/{n}" not in asked else None, _call=call)
+        with self.assertRaises(KeyboardInterrupt):
+            cr.salad_delete(api, ["a", "b"], sleep=lambda s: None)
+        self.assertEqual(asked, ["/a", "/b"])
+
+    def test_a_busy_service_does_not_end_the_film(self):
+        api, fails = FakeSalad(), iter([1, 1])
+        find = api.find
+
+        def busy(name):
+            if next(fails, None):
+                raise RuntimeError("429")
+            return find(name)
+        api.find = busy
+
+        def act(store, data):
+            for key in [k for k in store.files if k.endswith("plan-0")]:
+                for f in json.loads(store.files[key])["frames"]:
+                    store.files[key.rsplit("/", 1)[0] + f"/frames/{f:06d}.png"] = data
+        _, text, _ = self.go(api, act=act)
+        self.assertEqual(api.there, {})
+        self.assertIn("All machines deleted", text)
+
     def test_a_group_that_shows_up_late_is_still_deleted(self):
         api = FakeSalad()
         looks = iter([None, None])
@@ -432,6 +490,17 @@ def cameras(s):
     data = bpy.data.cameras.new('b'); other = bpy.data.objects.new('b', data); s.collection.objects.link(other)
     first = s.camera; s.camera = None
     s.timeline_markers.new('a', frame=1).camera = first; s.timeline_markers.new('b', frame=6).camera = other
+def driven(expression, script=False):
+    def change(s):
+        curve = bpy.data.objects['Cube'].driver_add('location', 0).driver
+        curve.type = 'SCRIPTED'; curve.expression = expression
+        if script: bpy.data.texts.new('ui.py').use_module = True
+    return change
+save('sum', driven('frame / 10 + sin(frame)', True))
+save('python', driven('len(str(frame))'))
+def off(s):
+    m = bpy.data.objects['Cube'].modifiers.new('c', 'CLOTH'); m.show_render = False
+save('off', off)
 save('fine', lambda s: None)
 save('picture', lambda s: picture(s, True))
 save('gone', lambda s: picture(s, False))
@@ -467,9 +536,12 @@ save('clear', lambda s: setattr(s.render, 'film_transparent', True))
         self.assertTrue((self.folder / "picture-cloud/scene.blend").exists())
         self.assertTrue(self.pack("clear")["alpha"])
         self.pack("cameras")
+        self.pack("off")
+        self.assertIn("ui.py", self.pack("sum")["notes"][0])
 
     def test_problems_are_named(self):
         for name, words in (("gone", "gone.png"), ("cloth", "cloth on Cube is not baked"), ("region", "Render Region"),
+                            ("python", "a driver on Cube needs Python"),
                             ("scale", "633x356")):
             with self.assertRaisesRegex(cr.Stop, words):
                 self.pack(name)
