@@ -93,11 +93,11 @@ def changes(scene, edits):
 
 def outside_files(absolute=False):
     """Files the open scene reads. Appended data remembers the file it came from, which it no longer needs."""
-    path = (lambda p: os.path.normpath(bpy.path.abspath(p))) if absolute else str
-    linked = {item.filepath for item in bpy.data.libraries}
-    origins = {ref.filepath for item in bpy.data.all_ids
+    path = lambda p: os.path.normpath(bpy.path.abspath(p))  # noqa: E731 (one file can be spelled two ways)
+    linked = {path(item.filepath) for item in bpy.data.libraries}
+    origins = {path(ref.filepath) for item in bpy.data.all_ids
                if (ref := getattr(item, "library_weak_reference", None))} if hasattr(bpy.data, "all_ids") else set()
-    drop = {path(p) for p in origins - linked}
+    drop = origins - linked
     return sorted(p for p in set(bpy.utils.blend_paths(absolute=absolute, packed=False)) if not p or path(p) not in drop)
 
 

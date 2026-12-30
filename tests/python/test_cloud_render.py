@@ -203,6 +203,19 @@ class Stock(unittest.TestCase):
                 self.assertEqual(cr.delete_later(ledger, entry, sleep=lambda s: None, clock=clock)["status"], "cleanup required")
 
 
+class Trips(unittest.TestCase):
+    def test_big_frames_travel_in_smaller_lots(self):
+        self.assertEqual([cr.trip(size) for size in (100_000, 2_000_000, 8_000_000, 50_000_000)], [20, 6, 1, 1])
+
+    def test_the_recovery_command_exists(self):
+        import subprocess
+        source = Path(cr.__file__).read_text()
+        self.assertIn("tools/blender_session.py resolve", source)
+        told = subprocess.run([sys.executable, str(cr.ROOT / "tools/blender_session.py"), "resolve", "--help"],
+                              capture_output=True, text=True)
+        self.assertIn("--confirm-no-creation", told.stdout)
+
+
 class Clock(unittest.TestCase):
     def test_a_wrong_clock_rents_nothing(self):
         from email.utils import formatdate

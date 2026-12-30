@@ -1,7 +1,15 @@
 # Render a Blender film on a rented graphics card
 
-Optional and experimental. For when a render is slow on your computer, or it has no graphics card. You need Blender and
-ffmpeg here, a RunPod account with a few dollars in it, and `RUNPOD_API_KEY` in `.env` ([where to get one](runpod-setup.md)).
+Optional and experimental. For when a render is slow on your computer, or it has no graphics card. 
+
+**You need, once:**
+
+1. This toolkit, set up with `uv sync` ([getting started](getting-started.md)).
+2. [Blender and ffmpeg](blender.md#setup) on this computer. Blender builds the scene here, and that part needs no fast graphics card.
+   Windows and Linux are written for but have not been tried with a rented card yet: please say how it goes.
+3. A [RunPod](https://www.runpod.io) account with credit in it. When we looked, USD 10 was the least you could add.
+4. A RunPod API key: Settings, API Keys, on their site. It must be allowed to create Pods, so a read-only key is not enough.
+   Open the file `.env` in the toolkit's main folder in a text editor (make it if it is not there) and add `RUNPOD_API_KEY=` followed by the key.
 
 ```bash
 # A shot spec: the film comes back with its sound, in the spec's out/ folder
@@ -11,7 +19,8 @@ uv run tools/blender_render.py render spec.json --cloud runpod --budget-usd 1
 uv run tools/cloud_render.py scene.blend --budget-usd 1
 ```
 
-**That rents nothing.** It builds and checks the scene here, asks today's price, and says what it would do. Add `--rent` to
+**That rents nothing.** It builds and checks the scene here, asks today's price with your key (so a wrong key shows now), and says
+what it would do. It does not look at your credit. Add `--rent` to
 do it. `--clips` and `--alpha` work with a spec as they do on your own machine.
 
 ## What are you doing?
@@ -29,8 +38,8 @@ Judge the movement in a small draft first. A rented card draws a mistake just as
 uv run tools/cloud_render.py scene.blend --frames 300-300 --budget-usd 0.12 --rent
 ```
 
-From nothing rented to the picture on this computer took 53 seconds and about USD 0.01. It is a PNG, in the folder the command
-names. For many tries in a row, keep one machine open with a [live session](blender-cloud-studio.md) (Cycles only).
+From nothing rented to the picture on this computer took 53 seconds and about USD 0.01. It is a PNG, in the folder on the `Frames`
+line. For many tries in a row, keep one machine open with a [live session](blender-cloud-studio.md) (Cycles only).
 
 ## Which service
 
@@ -80,6 +89,7 @@ One scene and one evening, so read it as a guide. A heavier scene takes longer e
 * `--budget-usd` covers starting up as well as drawing. It becomes a time limit for each machine, and the service is given that
   stop time when the machine is created, so it holds even if your computer is off. It limits what the tool asks for. The bill
   comes from the service.
+* A start that fails costs the minutes the machine ran, at most 7 on RunPod: about USD 0.10.
 * After eight frames the tool knows how long yours take. If the rest will not fit, it stops, keeps the frames and says what
   budget would.
 * Ctrl-C deletes the machines. Wait for the line that says so. If it says `CHECK THIS NOW` instead, do.
@@ -95,7 +105,7 @@ Run the same command again. Finished frames are kept and only the missing ones a
 | `the picture ... is missing` | Fix the path in Blender (File, External Data, Find Missing Files) |
 | `... samples is a lot` | Blender's default is 4096. Add `--samples 64` and look at one frame first |
 | `Your Blender is ...` | The rented Blender is 5.3. Save the file from 5.3 or older |
-| `CHECK THIS NOW` | Open the service's website and delete the machine it names. For RunPod it may also print a command that clears the record afterwards |
+| `CHECK THIS NOW` | Open the service's website and delete the machine it names. For RunPod it may also print a command to run once you have made sure no machine is there. Until the record is clear nothing new is rented: [how to clear it](blender-cloud-studio.md) |
 | `finished frames are still in your storage` | Your connection dropped. Run it again: it fetches them first |
 
 The links a Salad machine gets work for up to 15 minutes after its time limit, and allow writing into that film's folder in

@@ -181,6 +181,8 @@ def summary(info, todo, provider, rate, machines, budget, limit, folder):
         say("WARNING   the background is transparent, and an MP4 cannot be. The PNG frames keep it")
     if cost[0] > budget:
         say("WARNING   even the low guess is over the budget. It would stop part way and keep the frames")
+    elif cost[1] > budget:
+        say("NOTE      if it turns out slow it will not fit the budget. It would stop, keep the frames and say what would do")
 
 
 class Progress:
@@ -212,6 +214,11 @@ class Progress:
 def runpod_rate(gpu="4090"):
     import blender_pod
     return blender_pod.inspect_cloud(SimpleNamespace(op="quote", gpu=gpu, max_seconds=600))
+
+
+def trip(frame_bytes: float) -> int:
+    """How many frames to carry at once: about 12 MB, so a slow connection finishes each trip."""
+    return max(1, min(20, int(12e6 / frame_bytes)))
 
 
 def delete_later(ledger: Path, entry: dict, *, sleep=time.sleep, clock=time.monotonic) -> dict:
@@ -271,9 +278,10 @@ def runpod(info, work: Path, folder: Path, todo, budget, limit, rate):
             ssh("(cd /tmp/film; blender -b --factory-startup --disable-autoexec scene.blend --python-exit-code 1 "
                 "-P cloud_frames.py -- draw plan.json frames > log 2>&1; echo CLOUD-EXIT $? >> log) "
                 "< /dev/null > /dev/null 2>&1 &")
-            heard = time.monotonic()
+            heard, batch, full = time.monotonic(), 3, False
             while True:
-                time.sleep(2)
+                if not full:  # with more waiting over there, go straight back for it
+                    time.sleep(2)
                 if time.monotonic() > end - 45:
                     raise Stop(f"Time is up. {len(home)} new frames kept: run it again to finish")
                 # The log first: when it says Blender has ended, the list of frames read after it is complete.
@@ -281,15 +289,17 @@ def runpod(info, work: Path, folder: Path, todo, budget, limit, rate):
                 try:
                     said = ssh("grep -a -E '^CLOUD-|Error|No graphics|Eevee is' /tmp/film/log; true")
                     reply = ssh("cd /tmp/film/frames && touch ../sent && ls | grep -E '^[0-9]+\\.png$' | grep -vxFf ../sent "
-                                "| head -20 > ../now; tar -cf - -T ../now")
+                                f"| head -{batch} > ../now; tar -cf - -T ../now", wait=600)
                     fine = said.returncode == reply.returncode == 0
                 except (OSError, subprocess.TimeoutExpired):
                     fine = False
                 if not fine:
+                    full = False
                     if time.monotonic() - heard > SILENCE:
                         raise Stop(f"Lost touch with the machine. {len(home)} new frames kept: run it again to finish")
                     continue
                 heard, log = time.monotonic(), said.stdout.decode(errors="replace")
+                full = False
                 if reply.stdout:
                     fresh = []
                     with tarfile.open(fileobj=io.BytesIO(reply.stdout)) as tar:
@@ -302,6 +312,8 @@ def runpod(info, work: Path, folder: Path, todo, budget, limit, rate):
                                     fresh.append(member.name)
                     if fresh:
                         home.update(fresh)
+                        full = len(fresh) == batch
+                        batch = trip(len(reply.stdout) / len(fresh))
                         try:
                             ssh("cat >> /tmp/film/sent", input=("\n".join(fresh) + "\n").encode())
                         except (OSError, subprocess.TimeoutExpired):
@@ -337,7 +349,7 @@ def runpod(info, work: Path, folder: Path, todo, budget, limit, rate):
                     say(f"CHECK THIS NOW: machine {entry['name']} may still be running. RunPod was told to stop it at "
                         f"{datetime.fromtimestamp(entry['started'] + limit):%H:%M}. Look at the RunPod console and delete it there")
                     if entry["status"] == "pending":
-                        say(f"If no such machine is there: uv run tools/blender_pod.py resolve {entry['name']} --confirm-no-creation")
+                        say(f"If no such machine is there: uv run tools/blender_session.py resolve {entry['name']} --confirm-no-creation")
     return times
 
 
@@ -535,10 +547,13 @@ def salad(info, work: Path, folder: Path, todo, budget, limit, machines, priorit
                 for n in names:
                     if n in closing:
                         if "ended" not in states[n]:  # it costs money until it is really gone
-                            if api.find(names[n]) is None:
-                                states[n]["ended"] = time.time()
-                            else:
-                                api._call("DELETE", "/" + names[n], missing=True)
+                            try:
+                                if api.find(names[n]) is None:
+                                    states[n]["ended"] = time.time()
+                                else:
+                                    api._call("DELETE", "/" + names[n], missing=True)
+                            except Exception:  # noqa: BLE001 (asked again in a moment. The other machines draw on)
+                                pass
                         continue
                     state = read_status(read(f"status-{n}"))
                     if not state:
@@ -551,8 +566,7 @@ def salad(info, work: Path, folder: Path, todo, budget, limit, machines, priorit
                     if state["stage"] in ("finished", "failed"):
                         if state["stage"] == "failed":
                             say(f"  machine {n + 1} failed. It said: " + " | ".join(state["log"]))
-                        closing.add(n)
-                        api._call("DELETE", "/" + names[n], missing=True)
+                        closing.add(n)  # deleted on the next look
 
             while True:
                 try:
@@ -706,7 +720,7 @@ def running() -> int:
         try:
             rows = look()
         except Exception as error:  # noqa: BLE001 (one provider without a key must not hide the other)
-            say(f"{title}: could not look ({error or type(error).__name__})")
+            say(f"{title}: could not look ({error or type(error).__name__}). If you use it, check its key in .env, or look on its website")
             continue
         found += len(rows)
         say(f"{title}: " + (", ".join(f"{a} ({b})" for a, b in rows) if rows else "nothing running"))
@@ -755,13 +769,15 @@ def main() -> int:
             raise Stop("--frames is FIRST-LAST and --size is WIDTHxHEIGHT")
         if a.audio and not Path(a.audio).is_file():
             raise Stop(f"No sound file {a.audio}")
+        # Part of a film never takes the name of the whole one
+        out = Path(a.out).resolve() if a.out else scene.with_name(scene.stem + (f"-{a.frames}" if frames else "") + ".mp4")
+        say(f"Film      {out}" + ("" if a.audio else ", silent (add sound with --audio mix.wav)"))
         found = draw(scene, scene.parent / f"{scene.stem}-cloud", provider=a.provider, budget=a.budget_usd, rent=a.rent,
                      machines=a.machines, public=a.public, size=size, samples=a.samples, frames=frames, priority=a.priority, wait=a.wait)
         if found:
             info, folder = found
-            out = Path(a.out).resolve() if a.out else scene.with_name(f"{scene.stem}.mp4")
             film(folder, info, out, Path(a.audio).resolve() if a.audio else None)
-            say(f"Film      {out}, {(info['last'] - info['first'] + 1) / info['fps']:.1f} s"
+            say(f"Finished  {out}, {(info['last'] - info['first'] + 1) / info['fps']:.1f} s"
                 + ("" if a.audio else ", no sound"))
         return 0
     except KeyboardInterrupt:

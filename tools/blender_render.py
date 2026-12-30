@@ -714,6 +714,8 @@ def _from_cloud(args, spec: Path, out: Path, wanted: list[str], only: str | None
                               frames=span, key=key, wait=args.wait)
     if found is None:
         return None
+    for name in ("still_points.json", "events.json"):  # a check of the edited spec may have replaced them meanwhile
+        shutil.copy(work / f"built-{name}", out / name)
     info, folder = found
     if args.clips:
         for s in shots:
