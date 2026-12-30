@@ -563,18 +563,26 @@ def _over_upper_arm(co, colour, is_cloth, upper, shoulder, elbow):
     """Find hair and ears given upper arm weight by the nearest surface copy."""
     over = np.zeros(len(co), dtype=bool)
     axis = elbow - shoulder
-    if abs(axis[0]) < 1e-6:
+    length = np.linalg.norm(axis)
+    if np.linalg.norm(axis[:2]) < 1e-6:
         return over
-    along = (co[:, 0] - shoulder[0]) / axis[0]
-    upper = upper & (along >= 0) & (along < 1)
-    offset = co[:, 1:] - (shoulder[1:] + along[:, None] * axis[1:])
-    rise = offset[:, 1]
-    # A hanging sleeve can reach the waist. Limit the radius to a fifth of the upper arm's length.
-    cap = np.linalg.norm(axis) / 5
+    axis = axis / length
+    relative = co - shoulder
+    along = relative @ axis
+    upper = upper & (along >= 0) & (along < length)
+    offset = relative - along[:, None] * axis
+    # Measure up in the plane square to the bone. A vertical slice exaggerates a sloping arm.
+    up = np.array([0, 0, 1]) - axis[2] * axis
+    rise = offset @ (up / np.linalg.norm(up))
     distance = np.linalg.norm(offset, axis=1)
+    # A fifth of the length cuts into short arms. Gauge thickness at the sides, away from
+    # hanging cloth below and curls above, even when the sleeve flares all the way to the wrist.
     underside = upper & (rise < 0)
+    sides = upper & (np.abs(rise) <= 0.5 * distance) & (distance > 0)
+    sample = sides if sides.any() else underside
+    cap = 1.15 * np.median(distance[sample]) if sample.any() else length / 5
     tint = colour / np.maximum(colour.sum(axis=1, keepdims=True), 1e-3)
-    slices = np.floor(co[:, 0] / 0.02)
+    slices = np.floor(along / 0.02)
     for section in np.unique(slices[upper]):
         here = upper & (slices == section)
         low = here & underside
@@ -587,7 +595,7 @@ def _over_upper_arm(co, colour, is_cloth, upper, shoulder, elbow):
             different = np.linalg.norm(tint[here] - np.median(tint[low], axis=0), axis=1) > 0.08
         sleeved = low.any() and is_cloth[low].mean() > 0.8
         height = rise[here]
-        clear = height > 1.4 * radius + 0.01  # a bare upper arm can bulge to 1.3 times its radius
+        clear = height > 1.5 * radius + 0.01  # allow a bulge when the colour matches the arm
         hair = different & (height > radius + 0.005)
         ear = sleeved & different & ~is_cloth[here] & (height > 0.005)
         over[here] = clear | hair | ear

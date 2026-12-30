@@ -39,9 +39,15 @@ can hide a finger spike or a whole arm passing through a shirt.
   above `below` and reports hair or ears kept on the head. With no arm vertex above `below`,
   the weights stay unchanged. On a bare shoulder the change spreads over `join` metres.
 - Check curls and ears between the shoulder and elbow. The fitter measures the median radius
-  underneath the arm in 2 cm slices. A slice missing its underside borrows the arm's median.
-  A sleeve hanging 25 cm hid a curl, so the radius is capped at a fifth of the upper arm length.
-  A curl standing clear stays on the head even if black or the same colour as the shirt.
+  underneath the arm in 2 cm slices square to the bone. Vertical slices made the top of a
+  sloping arm look too high. A slice missing its underside borrows the arm's median.
+  A sleeve hanging 25 cm hid a curl. Capping the radius at a fifth of the upper arm length
+  failed on short arms. On a 15 cm arm the cap was 3 cm for a real radius of 5.5 cm.
+  That put 23 vertices on the head. All 23 stayed on the arm with a cap 15 percent above
+  the median radius at the sides, clear of the hanging cloth. The fitter uses the underside
+  if the sides are missing and falls back to length only if both are missing.
+- A curl standing clear stays on the head even if black or the same colour as the shirt.
+  A curl matching the arm needs more clearance so a bulging sleeve stays on the arm.
   For closer hair or an ear on a sleeve, compare colour proportions with the underside of
   the arm. Sampling the hand failed on gloves and cuffs. Inspect the result with arms up.
   Leave room beside the widest part of the head, including a hat, and take that extra width

@@ -29,8 +29,11 @@ shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
 material.node_tree.links.new(texture.outputs["Color"], shader.inputs["Base Color"])
 
 
-def scene(label, sleeve=SHIRT, hand=SKIN, curl=None, tip=1.47, bell=False, gap=False, lowered=False, above=1.55):
+def scene(label, sleeve=SHIRT, hand=SKIN, curl=None, tip=1.47, bell=False, gap=False, lowered=False,
+          above=1.55, length=0.28, radius=0.045, slope=0, bulge=None, wide=False, rings=36):
     points, faces, paint, part = [], [], [], []
+    if bulge is None:
+        bulge = sleeve != SHIRT
 
     def tube(a, b, radius, colour, name, rings=8):
         a, b = Vector(a), Vector(b)
@@ -40,11 +43,10 @@ def scene(label, sleeve=SHIRT, hand=SKIN, curl=None, tip=1.47, bell=False, gap=F
             for k in range(12):
                 angle = 2 * np.pi * k / 12
                 offset = turn @ Vector((radius * np.cos(angle), radius * np.sin(angle), 0))
-                if name.startswith("upper"):
-                    if offset.z > 0 and sleeve != SHIRT:
-                        offset.z *= 1.3  # a bulging upper arm, even under a coloured sleeve
-                    if offset.z < 0 and bell:
-                        offset.z *= 0.25 / radius
+                if offset.z > 0 and bulge and name.startswith("upper"):
+                    offset.z *= 1.3
+                if offset.z < 0 and ((bell and name.startswith("upper")) or (wide and name.startswith("fore"))):
+                    offset.z *= 0.25 / radius
                 points.append(tuple(a.lerp(b, i / (rings - 1)) + offset))
                 paint.append(colour)
                 part.append(name)
@@ -56,11 +58,16 @@ def scene(label, sleeve=SHIRT, hand=SKIN, curl=None, tip=1.47, bell=False, gap=F
     tube((0, 0, 0.9), (0, 0, 1.42), 0.13, SHIRT, "spine")
     tube((0, 0, 1.45), (0, 0, 1.75), 0.09, SKIN, "neck")
     joints = {}
+    angle = np.radians(slope)
+    height = 1.29 if slope else 1.38  # on a steep arm only the top crosses the collar
     for s, sd in ((1, "L"), (-1, "R")):
-        sh = joints["sh" + sd] = Vector((0.14 * s, 0, 1.22 if lowered else 1.38))
-        el = joints["el" + sd] = Vector((0.42 * s, 0, 1.00 if lowered else 1.38))
-        wr = joints["wr" + sd] = Vector((0.67 * s, 0, 0.80 if lowered else 1.38))
-        tube(sh, el, 0.045, sleeve, "upper." + sd, rings=36)
+        def joint(distance):
+            return Vector((s * (0.14 + distance * np.cos(angle)), 0, height - distance * np.sin(angle)))
+
+        sh = joints["sh" + sd] = Vector((0.14 * s, 0, 1.22)) if lowered else joint(0)
+        el = joints["el" + sd] = Vector((0.42 * s, 0, 1.00)) if lowered else joint(length)
+        wr = joints["wr" + sd] = Vector((0.67 * s, 0, 0.80)) if lowered else joint(length + 0.25)
+        tube(sh, el, radius, sleeve, "upper." + sd, rings=rings)
         tube(el, wr, 0.04, sleeve, "fore." + sd)
         if hand is not None:
             tube(wr, (0.82 * s, 0, wr.z), 0.03, hand, "hand." + sd)
@@ -93,23 +100,24 @@ def scene(label, sleeve=SHIRT, hand=SKIN, curl=None, tip=1.47, bell=False, gap=F
         assert points[arms, 2].max() < clothes["below"]
         np.testing.assert_array_equal(after, before)
         return
-    if hand == SKIN:
+    assert points[upper, 2].max() > clothes["below"], label
+    if hand == SKIN and not slope:
         assert np.median(before[hands]) > 0.9
     np.testing.assert_array_equal(after[part == "neck"], before[part == "neck"])
 
     if curl is not None:
         assert after[part == "over"].min() == 1, (label, "hair or ear", after[part == "over"].min())
-    if sleeve != SHIRT:
+    if sleeve == SHIRT or slope:
+        assert after[upper].max() == 0, label
+    else:
         for side in ("upper.L", "upper.R"):
             shoulder = after[part == side].reshape(-1, 12).mean(axis=1)
             assert shoulder[0] > shoulder[1] > shoulder[2] > shoulder[3] == 0, (label, shoulder[:4])
-    else:
-        assert after[upper].max() == 0, label
     beyond = arms & (np.abs(points[:, 0]) >= 0.14 + clothes["join"])
     assert after[beyond].max() == 0, (label, after[beyond].max())
 
 
-for label, options in [
+cases = [
     ("sleeves", {}),
     ("bare", dict(sleeve=SKIN)),
     ("arms crossing above", dict(sleeve=SKIN, above=1.39)),
@@ -124,8 +132,19 @@ for label, options in [
     ("cuff on hand bones", dict(hand=SHIRT, curl=SKIN, tip=1.42)),
     ("bell sleeve", dict(bell=True, curl=SHIRT)),
     ("missing underside", dict(gap=True, curl=SHIRT)),
-    ("A-pose", dict(lowered=True, sleeve=SKIN)),
-]:
+    ("A-pose entirely below collar", dict(lowered=True, sleeve=SKIN)),
+    ("bell sleeve down to wrist", dict(bell=True, wide=True, curl=SHIRT)),
+    ("bulging shirt sleeve", dict(bulge=True)),
+]
+for fabric, sleeve in (("shirt", SHIRT), ("skin", SKIN)):
+    for length, radius, bulge in [(0.15, 0.055, False), (0.15, 0.045, True), (0.18, 0.05, True)]:
+        label = f"{fabric} {length} m, radius {radius} m, bulge {bulge}"
+        cases.append((label, dict(sleeve=sleeve, length=length, radius=radius, bulge=bulge, rings=24)))
+    for angle in (55, 60, 65):
+        cases.append((f"{fabric} A-pose {angle} degrees",
+                      dict(sleeve=sleeve, length=0.25, radius=0.05, slope=angle, bulge=False, rings=24)))
+
+for label, options in cases:
     scene(label, **options)
     print("PASS", label)
 print("LEVEL ARMS OK")
