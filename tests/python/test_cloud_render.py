@@ -150,7 +150,7 @@ class Stock(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(cr.Stop, "Nothing was rented"):
             cr.wait_for_card(mock.Mock(side_effect=cr.NoCard), 5, sleep=lambda s: None, clock=clock)
 
-    def rent(self, error, row):
+    def rent(self, error, row, price=0.89):
         """One attempt whose lease fails with `error` after leaving `row` in the ledger."""
         import blender_pod
         with tempfile.TemporaryDirectory() as tmp:
@@ -162,7 +162,7 @@ class Stock(unittest.TestCase):
                 raise error
                 yield
             with mock.patch.object(cr, "ROOT", Path(tmp)), mock.patch.object(blender_pod, "lease", lease), \
-                    contextlib.redirect_stdout(io.StringIO()):
+                    mock.patch.object(cr, "runpod_rate", return_value={"gpu_usd_h": price}), contextlib.redirect_stdout(io.StringIO()):
                 cr.runpod(INFO, Path(tmp), Path(tmp), [1], 1, 600, 0.89)
 
     def test_only_a_request_that_was_turned_down_is_tried_again(self):
@@ -172,6 +172,8 @@ class Stock(unittest.TestCase):
             self.rent(blender_pod.ProviderError("POST", 400), refused)
         with self.assertRaises(cr.NoCard):
             self.rent(ValueError("Insufficient stock or rate above approved ceiling"), None)
+        with self.assertRaisesRegex(cr.Stop, "price rose"):
+            self.rent(ValueError("Insufficient stock or rate above approved ceiling"), None, price=0.99)
 
     def test_the_same_error_after_renting_never_rents_again(self):
         import blender_pod
