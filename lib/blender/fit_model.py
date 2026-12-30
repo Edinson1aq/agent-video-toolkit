@@ -596,7 +596,8 @@ def _over_upper_arm(co, colour, is_cloth, upper, shoulder, elbow):
         sleeved = low.any() and is_cloth[low].mean() > 0.8
         height = rise[here]
         clear = height > 1.5 * radius + 0.01  # allow a bulge when the colour matches the arm
-        hair = different & (height > radius + 0.005)
+        # On near-black cloth the proportions are mostly noise, so cloth has to stand clear instead.
+        hair = different & ~is_cloth[here] & (height > radius + 0.005)
         ear = sleeved & different & ~is_cloth[here] & (height > 0.005)
         over[here] = clear | hair | ear
     return over

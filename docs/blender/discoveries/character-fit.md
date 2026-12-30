@@ -52,6 +52,10 @@ can hide a finger spike or a whole arm passing through a shirt.
   the arm. Sampling the hand failed on gloves and cuffs. Inspect the result with arms up.
   Leave room beside the widest part of the head, including a hat, and take that extra width
   out of the height of the reach.
+- Colour proportions on near-black cloth are mostly noise. A worn black sleeve with a bulge was taken for hair until cloth was
+  left out of that rule. Three limits remain, found on simple tubes. A shirt sleeve twice as tall as it is wide, or a shoulder
+  puffed to nearly twice the arm's radius, can still be taken for hair. Long hair hanging beside a level arm splits at about the
+  arm's top. A close curl in the arm's own colour can be taken for a bulge. Look at these with the arms down.
 - On an apron, coat and dress the first solid row above the shoes was the hem. A starting estimate
   for hidden hips was at least 56 percent of the distance from ankle to shoulder, with knees halfway
   from ankle to hip. A cut just above the last gap split the apron. Cutting only below the gap with

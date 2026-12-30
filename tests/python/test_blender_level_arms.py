@@ -14,8 +14,10 @@ from mathutils import Vector
 sys.path.insert(0, "lib/blender")
 from fit_model import head_mask
 
-SHIRT, SKIN, PURPLE, BLACK, GREEN = range(5)
+SHIRT, SKIN, PURPLE, BLACK, GREEN, WORN = range(6)
 colours = [(0.1, 0.2, 0.6), (0.8, 0.55, 0.4), (0.35, 0.2, 0.6), (0.01, 0.01, 0.01), (0.1, 0.6, 0.2)]
+# Worn black cloth: sixteen near blacks, whose colour proportions differ by noise alone.
+colours += np.clip(np.random.default_rng(1).normal((0.02, 0.02, 0.025), 0.01, (16, 3)), 0.001, 0.049).tolist()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 image = bpy.data.images.new("paint", len(colours), 1, float_buffer=True)
 image.colorspace_settings.name = "Non-Color"
@@ -48,7 +50,7 @@ def scene(label, sleeve=SHIRT, hand=SKIN, curl=None, tip=1.47, bell=False, gap=F
                 if offset.z < 0 and ((bell and name.startswith("upper")) or (wide and name.startswith("fore"))):
                     offset.z *= 0.25 / radius
                 points.append(tuple(a.lerp(b, i / (rings - 1)) + offset))
-                paint.append(colour)
+                paint.append(WORN + len(points) % 16 if colour == WORN else colour)
                 part.append(name)
                 if i:
                     p = start + 12 * i
@@ -107,7 +109,7 @@ def scene(label, sleeve=SHIRT, hand=SKIN, curl=None, tip=1.47, bell=False, gap=F
 
     if curl is not None:
         assert after[part == "over"].min() == 1, (label, "hair or ear", after[part == "over"].min())
-    if sleeve == SHIRT or slope:
+    if sleeve in (SHIRT, WORN) or slope:
         assert after[upper].max() == 0, label
     else:
         for side in ("upper.L", "upper.R"):
@@ -135,6 +137,8 @@ cases = [
     ("A-pose entirely below collar", dict(lowered=True, sleeve=SKIN)),
     ("bell sleeve down to wrist", dict(bell=True, wide=True, curl=SHIRT)),
     ("bulging shirt sleeve", dict(bulge=True)),
+    ("bulging worn black sleeve", dict(sleeve=WORN, bulge=True)),
+    ("purple curl over worn black", dict(sleeve=WORN, bulge=True, curl=PURPLE)),
 ]
 for fabric, sleeve in (("shirt", SHIRT), ("skin", SKIN)):
     for length, radius, bulge in [(0.15, 0.055, False), (0.15, 0.045, True), (0.18, 0.05, True)]:
