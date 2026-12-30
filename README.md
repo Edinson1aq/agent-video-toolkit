@@ -78,8 +78,8 @@ Some parts need something extra, and nothing else depends on them:
 - **Your own voice, cloned on your Mac.** On Apple silicon the narration can be made offline from a recording of you,
   with no cloud account ([setup](docs/voiceover.md#local-voice-cloning-on-apple-silicon)). A cloud GPU does the same on any machine.
 - **3D in [Blender](docs/blender.md)**: characters, product shots and idents, with tools to compare takes side by side.
-- **Experimental:** diagrams in [Manim](docs/manim.md), [Blender frames on rented GPUs](docs/projects/cloud-rendering/QUICKSTART.md)
-  (supervised, public scenes only) and shots in [Unreal Engine](docs/unreal-cloud-studio.md).
+- **Experimental:** diagrams in [Manim](docs/manim.md), [Blender films drawn on a rented graphics card](docs/cloud-render.md)
+  (one command, for a slow computer or one with no graphics card) and shots in [Unreal Engine](docs/unreal-cloud-studio.md).
 
 The full list, with every command, tool and example, is in [docs/features.md](docs/features.md).
 
@@ -108,7 +108,7 @@ The full list, with every command, tool and example, is in [docs/features.md](do
 - [Project System](lib/project/README.md) — Multi-session lifecycle, schema, reconciliation
 - [Optional Components](docs/optional-components.md) — Local GPU tools setup
 - [Blender](docs/blender.md): 3D shot specs (optional), with a page for each kind of work in `docs/blender/`: setup, what your machine needs, timings, what it has been run on, and how a character film is made over several sessions
-- [Blender cloud rendering](docs/projects/cloud-rendering/QUICKSTART.md) (optional, experimental): resumable Cycles jobs that start on your own machine, and the [accounts](docs/projects/cloud-rendering/research/setup.md) for supervised trials on rented GPUs
+- [Render a Blender film on a rented graphics card](docs/cloud-render.md) (optional, experimental): one command, with the cost shown first and a budget
 - [Unreal studio](docs/unreal-cloud-studio.md) (optional, experimental): product and character shots in Unreal Engine 5.9
 - [Voiceover](docs/voiceover.md): ElevenLabs, Qwen3-TTS, 60db and local cloning on Apple silicon, and fixing a cloned voice that is flat or rushed
 - [Timing](docs/timing.md): word budgets, scene durations, TTS drift and audio-anchored timelines

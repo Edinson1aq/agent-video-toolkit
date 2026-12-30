@@ -291,7 +291,7 @@ These tools run on a cloud GPU account of your own. Use `--cloud modal` (recomme
 
 See [docs/modal-setup.md](modal-setup.md) and [docs/runpod-setup.md](runpod-setup.md) for details.
 
-**Blender frames on rented GPUs (experimental):** `blender_render.py batch` prepares, renders and resumes Cycles jobs on your own machine with no account. Rented workers are for supervised rendering of approved public scenes only, on SaladCloud. Do not start Vast.ai workers: that route has not passed a live test, and the command does not refuse `"provider": "vast"`, so check the request file. Start with the [quickstart](projects/cloud-rendering/QUICKSTART.md).
+**Blender films on a rented card (experimental):** `blender_render.py render spec.json --cloud runpod --budget-usd 1` says what it would cost, and with `--rent` draws the film on a private RTX 4090 and brings it back with its sound. `cloud_render.py` does the same for any `.blend`. Eevee and Cycles on RunPod, and public Cycles scenes on several SaladCloud machines at once. [The guide](cloud-render.md).
 
 ## Project Structure
 

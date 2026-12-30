@@ -107,6 +107,18 @@ class PackageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "frame 1"):
             preflight(RenderJob(json.dumps(doc)), out, out, resolve=True)
 
+    def test_blenders_own_startup_scene_is_not_tied_to_the_file_its_brushes_came_from(self):
+        worker = blender_render.ROOT / "lib/blender/session_worker.py"
+        self.build("""
+import bpy, importlib.util, pathlib, sys
+root = pathlib.Path(sys.argv[-1]); root.mkdir()
+bpy.context.scene.render.engine = "CYCLES"
+bpy.ops.wm.save_as_mainfile(filepath=str(root / "scene.blend"))
+spec = importlib.util.spec_from_file_location("worker", PATH)
+worker = importlib.util.module_from_spec(spec); spec.loader.exec_module(worker)
+assert worker.package_info(bpy.context.scene, False)["dependencies"] == []
+""".replace("PATH", repr(str(worker))))
+
     def test_embedded_shader_script(self):
         self.build(
             LIBRARY

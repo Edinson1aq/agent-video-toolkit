@@ -1139,7 +1139,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--spec", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--mode", choices=["check", "render", "prepare"], default="check")
+    ap.add_argument("--mode", choices=["check", "render", "prepare", "cloud"], default="check")
     ap.add_argument("--res")
     ap.add_argument("--engine", choices=["eevee", "cycles"])
     ap.add_argument("--alpha", action="store_true", help="transparent background")
@@ -1369,8 +1369,10 @@ def main():
             report["camera"] = camera.name
         checks["final"] = dict(settings=final_settings(sc), scene=sc.name, build=bpy.app.build_hash.decode())
         (out / "checks.json").write_text(json.dumps(checks, indent=2))
+    if args.mode == "cloud":  # the frames are drawn somewhere else, from this file
+        kit.set_output(out / "frame.png", video=False, alpha=alpha)
     bpy.ops.wm.save_as_mainfile(filepath=str(out / "scene.blend"))
-    if args.mode in ("render", "prepare") and not args.bench:  # where still surfaces are in each frame: read against the render
+    if args.mode in ("render", "prepare", "cloud") and not args.bench:  # where still surfaces are in each frame: read against the render
         wanted_cams = [c for c in cams if not args.shots or c[2].name in [x.strip() for x in args.shots.split(",")]]
         found = cameras.still_points(wanted_cams, skip=getattr(kit, "not_read", None))
         lamps = getattr(kit, "lamps", None)
@@ -1380,7 +1382,7 @@ def main():
             found["not_read_regions"] = kit.not_read
         (out / "still_points.json").write_text(json.dumps(found))
 
-    if args.mode == "prepare":
+    if args.mode in ("prepare", "cloud"):
         print("COMPILE_DONE", json.dumps({"passed": checks["passed"], "out": str(out)}))
         return
 

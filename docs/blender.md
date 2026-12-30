@@ -64,7 +64,7 @@ the scene, and no shot spec setting covers it yet. The page says so.
 
 | For | Read |
 |-----|------|
-| Deciding between this machine, a private rented GPU and a marketplace | [Which path for a slow render](blender-cloud-studio.md#which-path-for-a-slow-render) |
+| The render is slow here, or this computer has no graphics card | [Render on a rented card](cloud-render.md) |
 | Repeated edits in a live process, and RunPod leases | [Blender studio](blender-cloud-studio.md) |
 | Resumable Cycles frames and film assembly on your own CPU | [Batch quickstart](projects/cloud-rendering/QUICKSTART.md), then the [operator guide](projects/cloud-rendering/OPERATIONS.md) |
 | What supervised marketplace rendering is accepted for | [Closeout report](projects/cloud-rendering/FINAL.md) |
@@ -277,8 +277,8 @@ the render queue in the background as soon as the specs pass `check`, and render
 at once share the GPU and each frame takes longer. How the work is carried from one session to the next is in
 [A film over several sessions](blender/film-over-sessions.md).
 
-If a render is too slow for this machine, see
-[which path for a slow render](blender-cloud-studio.md#which-path-for-a-slow-render) before renting anything.
+If a render is too slow for this machine, or it has no graphics card, `--cloud runpod` draws the film
+[on a rented one](cloud-render.md). It says the cost first.
 
 So iterate in `check`, which is seconds, and render when the contact sheet reads right. A render prints its
 progress and time left every 30 seconds. The first Cycles frame also compiles GPU kernels, which takes minutes

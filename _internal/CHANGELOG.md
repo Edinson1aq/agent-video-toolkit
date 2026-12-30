@@ -10,6 +10,8 @@ All notable changes to Agent Video Toolkit (claude-code-video-toolkit before v0.
 
 ### Added
 
+- **Render a Blender film on a rented card with one command (experimental)**: `render spec.json --cloud runpod --budget-usd 1` says the cost, and `--rent` draws the film in Eevee or Cycles on a private RTX 4090 and brings it back with its sound. `tools/cloud_render.py` takes any `.blend`. Public Cycles scenes can go to several SaladCloud machines at once. A stopped run keeps its frames. Guide: `docs/cloud-render.md`
+
 - **`video-story` skill (beta, opt in)**: takes a video from an idea to a tested storyboard before anything is animated. Fourteen rules with tests, a short route for a simple video of about a minute, `story_check.py` for what can be counted (words that don't fit their shot, facts with no source, a sign-off given to an older cut), and `review_page.py`, which makes one offline web page where people watch the rough cut and answer. Nothing in the toolkit calls it unless you ask. Tested in software only: no video has been taken all the way through it, and no audience has seen one.
 
 ## 2026-12-25 (v0.33.0)

@@ -1,7 +1,9 @@
 # SaladCloud for Blender renders
 
-Experimental and optional. SaladCloud rents out other people's gaming PCs by the second. It has the lowest
-hourly price of the RTX 4090s this toolkit has used. This page says when to use it. The commands and safeguards are in
+**Start with [the one-page guide](cloud-render.md).** `render --cloud salad --public` draws a Cycles film on up to 10 Salad
+machines, with no second key and no second computer. This page is about the older `batch submit` command and the tests behind it.
+
+Experimental and optional. SaladCloud rents out other people's gaming PCs by the second. This page says when to use it. The commands and safeguards are in
 [submit one supervised public worker](projects/cloud-rendering/OPERATIONS.md#submit-one-supervised-public-worker).
 
 ## Is it right for this render?

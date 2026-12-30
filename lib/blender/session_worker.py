@@ -91,12 +91,14 @@ def changes(scene, edits):
             raise ValueError(f"Unsupported property {key}")
 
 
-def dependencies():
+def outside_files(absolute=False):
     """Files the open scene reads. Appended data remembers the file it came from, which it no longer needs."""
-    linked = {item.filepath for item in bpy.data.libraries}
-    origins = {ref.filepath for item in bpy.data.all_ids
+    path = lambda p: os.path.normpath(bpy.path.abspath(p))  # noqa: E731 (one file can be spelled two ways)
+    linked = {path(item.filepath) for item in bpy.data.libraries}
+    origins = {path(ref.filepath) for item in bpy.data.all_ids
                if (ref := getattr(item, "library_weak_reference", None))} if hasattr(bpy.data, "all_ids") else set()
-    return sorted(set(bpy.utils.blend_paths(packed=False)) - (origins - linked))
+    drop = origins - linked
+    return sorted(p for p in set(bpy.utils.blend_paths(absolute=absolute, packed=False)) if not p or path(p) not in drop)
 
 
 def gpu_evidence():
@@ -239,10 +241,10 @@ def package_info(scene, baked):
             if name in dependencies:
                 raise ValueError("Ambiguous disk cache")
             dependencies.add(name)
-    paths = bpy.utils.blend_paths(packed=False)
+    paths = outside_files()
     if any(ref and not ref.startswith("//") for ref in paths):
         raise ValueError("Use Blender relative paths for all unpacked assets")
-    for path in bpy.utils.blend_paths(absolute=True, packed=False):
+    for path in outside_files(absolute=True):
         if not path:
             continue
         rel = Path(path).relative_to(blend.parent)
@@ -275,7 +277,7 @@ if __name__ == "__main__":
             device=device(gpu, backend),
             peak_mib=memory(),
             frames=[scene.frame_start, scene.frame_end],
-            dependencies=dependencies(),
+            dependencies=outside_files(),
             sequences=sorted(
                 i.name for i in [*bpy.data.images, *bpy.data.movieclips] if i.source in {"SEQUENCE", "TILED"}
             ),

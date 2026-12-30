@@ -428,7 +428,8 @@ def lease(args, folder, files, deadline, *, progress=None, batch=None):
             started=time.time(),
             warning=amount >= 0.8 * args.budget_usd,
         )
-        print(json.dumps(entry), flush=True)
+        if not getattr(args, "quiet", False):
+            print(json.dumps(entry), flush=True)
         stop = int(time.time() + deadline - time.monotonic())
         when = datetime.fromtimestamp(stop, timezone.utc).isoformat()
         request = dict(
