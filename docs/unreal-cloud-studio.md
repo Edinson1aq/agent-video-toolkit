@@ -111,6 +111,7 @@ Every discovery page, by the job in hand. **Older** means a later page answers t
 | Job | Page | Note |
 |---|---|---|
 | Run the example on a Mac and learn its faults | [A camera loop on Apple silicon](unreal/discoveries/metal-stage.md) | Timings, cache and material fixes |
+| Drive the editor on a Mac through Epic's own server, and render a wood | [A wood on the Mac](unreal/discoveries/local-woodland.md) | Times, exposure faults, Fab, a cut from Blender |
 | Restore a saved stage into a new project | [Recovering a speaker take](unreal/discoveries/stage-restore.md) | What a snapshot holds and leaves out |
 | Reopen a saved performance on another machine | [Portable replay](unreal/discoveries/portable-replay.md) | Includes the size limits for an upload |
 | Keep the chosen frames after deleting the render folders | [Recover an edit](unreal/discoveries/portable-edit.md) | Draft and HD PNGs |

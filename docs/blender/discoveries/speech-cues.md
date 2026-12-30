@@ -48,6 +48,12 @@ for f in range(round(first_frame), round(last_frame) + 1):
 
 When inspecting a baked rig, sample the actual evaluated lip edges during the aligned interval. Also inspect adjacent frames for a natural lead into contact. Log any interval that contains no frame sample separately. A measured closure verifies geometry against the estimated timing. It cannot verify pronunciation or acting.
 
+## New lips that slide sideways in a head turn
+
+New geometry added to a sculpt that already has a parent needs the sculpt's own `matrix_parent_inverse`. Computing it again
+while the head was posed fixed the lips to a different rest position, and the mouth slid under the moustache as the head turned. Copy
+the value from the existing mesh. Then compare the middle of the upper lip with the groove above it during a turn.
+
 ## When a smile keeps the lips apart
 
 **Observed, 15 December 2026.** In the [two-person exchange](../../../examples/blender-studio/README.md#check-a-two-person-exchange), the fitted speaker's `happy` expression adds 0.4 to the open shape. At frame 31 the M cue set all three speech controls to zero, yet the middle of the mouth stayed 6.91 mm open. The same thing happened at rest. Changing the expression to `content` kept the smile and closed the lips.
