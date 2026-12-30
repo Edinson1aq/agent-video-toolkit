@@ -12,8 +12,8 @@ How: a clean clay body is baked on the model's own joints and weighted by bone h
 meshes: they are triangle soup with open seams); its weights are copied to the model by nearest surface.
 
 The model keeps its own shape and proportions: it is only scaled as a whole (`scale`) and stood on the floor.
-The head is everything that is not clothing above `clothes.below`: clothing is told by colour, so a beard that
-hangs over a collar stays with the head. The model's painted eyes and brows are erased (texture filled with the
+Above `clothes.below`, colour separates a beard from the collar and the arm joints help distinguish
+hair and ears from level arms. The model's painted eyes and brows are erased (texture filled with the
 skin round them, surface smoothed), because the rig's own eyes and brows are placed there and move.
 
 fit.json (metres, in the model's own space; side joints once, for the character's left, measured from centre_x):
@@ -559,13 +559,45 @@ def spread(body, values, sigma: float):
     return out[:, 0] if flat else out
 
 
+def _over_upper_arm(co, colour, is_cloth, upper, shoulder, elbow):
+    """Find hair and ears given upper arm weight by the nearest surface copy."""
+    over = np.zeros(len(co), dtype=bool)
+    axis = elbow - shoulder
+    if abs(axis[0]) < 1e-6:
+        return over
+    along = (co[:, 0] - shoulder[0]) / axis[0]
+    upper = upper & (along >= 0) & (along < 1)
+    offset = co[:, 1:] - (shoulder[1:] + along[:, None] * axis[1:])
+    rise = offset[:, 1]
+    # A hanging sleeve can reach the waist. Limit the radius to a fifth of the upper arm's length.
+    cap = np.linalg.norm(axis) / 5
+    distance = np.linalg.norm(offset, axis=1)
+    underside = upper & (rise < 0)
+    tint = colour / np.maximum(colour.sum(axis=1, keepdims=True), 1e-3)
+    slices = np.floor(co[:, 0] / 0.02)
+    for section in np.unique(slices[upper]):
+        here = upper & (slices == section)
+        low = here & underside
+        if not low.any():
+            low = underside  # borrow the rest of the arm where the copy missed the underside
+        radius = min(cap, np.median(distance[low])) if low.any() else cap
+        # Ignore brightness and sample the arm itself. The hands may be gloves or missing.
+        different = False
+        if low.any():
+            different = np.linalg.norm(tint[here] - np.median(tint[low], axis=0), axis=1) > 0.08
+        sleeved = low.any() and is_cloth[low].mean() > 0.8
+        height = rise[here]
+        clear = height > 1.4 * radius + 0.01  # a bare upper arm can bulge to 1.3 times its radius
+        hair = different & (height > radius + 0.005)
+        ear = sleeved & different & ~is_cloth[here] & (height > 0.005)
+        over[here] = clear | hair | ear
+    return over
+
+
 def head_mask(body, clothes, src=None):
-    """1 for a vertex of the head, 0 for the body. Above `above` everything is head and below `below` nothing is;
-    between them a vertex in the clothes' colour (sampled on the chest) or near black is body. With the joints
-    (`src`), what is out past a shoulder joint and has most of its copied weight on that arm is never head: a
-    model made with its arms straight out (a T-pose) has its forearms and hands at the height of the chin, and
-    by height alone they were head, stayed out where they were made when the arm came down, and the sleeve
-    stretched between as a wing."""
+    """Head weight from height and the chest colour, softened across the collar.
+    With joints, keep level arms off the head even above the collar. Hair standing clear of
+    the upper arm and an ear resting on a sleeve still belong to the head."""
     me = body.data
     px = pixels_of(base_colour(body))
     h, w = px.shape[:2]
@@ -581,57 +613,46 @@ def head_mask(body, clothes, src=None):
     is_cloth = (np.linalg.norm(colour - cloth, axis=1) < clothes.get("tolerance", 0.12)) | \
                (colour.max(axis=1) < clothes.get("dark", 0.05))
     mask = np.where(co[:, 2] > clothes["above"], 1.0, np.where(co[:, 2] < clothes["below"], 0.0, 1.0 - is_cloth))
-    # Soften the line, so the join stretches over a band and not one row of triangles. By distance (`join`
-    # metres, 18 mm unless the fit says): three rounds of each vertex with its neighbours left the band a
-    # triangle wide where the mesh is fine, and a collar's edge, cloth and skin by turns along it, tore into
-    # teeth when the head turned. What is above `above` stays all head: a face does not bend.
-    arm = np.zeros(len(me.vertices), dtype=bool)
+    join = float(clothes.get("join", 0.018))
+    limit = np.ones(len(co), dtype=np.float32)
+    keep = np.zeros(len(co), dtype=bool)
     if src is not None:
-        names = [g.name for g in body.vertex_groups]
-        on = {sd: np.zeros(len(me.vertices)) for sd in "LR"}
+        names = [g.name.split(".") for g in body.vertex_groups]
+        weights = {sd: np.zeros((2, len(co))) for sd in "LR"}
         for v in me.vertices:
             for g in v.groups:
-                part, _, sd = names[g.group].partition(".")
-                if part in ("upper", "fore", "hand", "thumb", "index", "middle", "ring", "little"):
-                    on[sd][v.index] += g.weight
-        kept = 0
+                name = names[g.group]
+                part, sd = name[0], name[-1]
+                if part == "upper":
+                    weights[sd][0, v.index] += g.weight
+                elif part in ("fore", "hand", "thumb", "index", "middle", "ring", "little"):
+                    weights[sd][1, v.index] += g.weight
         for s, sd in ((1, "L"), (-1, "R")):
-            out = (on[sd] > 0.5) & (co[:, 0] * s > src["sh" + sd][0] * s) & (co[:, 2] > clothes["below"])
-            # and no higher over the arm's own line than the arm is thick under it. A toy's head is wider than
-            # its shoulders, and curls that hang over a level arm were taken for the arm and pulled down with it
-            line = [np.array(src[k + sd]) for k in ("sh", "el", "wr")]
-            x = co[:, 0] * s
-            lx, lz = [q[0] * s for q in line], [q[2] for q in line]
-            at = np.interp(x, lx, lz) if lx[0] < lx[1] < lx[2] else np.full(len(co), -np.inf)
-            under = np.zeros(len(co))
-            sleeved = np.zeros(len(co), dtype=bool)
-            whole = (on[sd] > 0.5) & (x > src["sh" + sd][0] * s)     # the arm at any height: its underside is its own
-            for b in np.unique((x[out] / 0.02).astype(int)):         # how thick, in slices 2 cm long
-                here = (x / 0.02).astype(int) == b
-                low = whole & here & (co[:, 2] < at)
-                under[out & here] = float(np.median(at[whole & here]) - co[low, 2].min()) if low.any() else np.inf
-                sleeved[out & here] = low.any() and is_cloth[low].mean() > 0.8
-            # Inside the elbow (a head does not reach past it) and not in the clothes' colour (a sleeve's top is).
-            # Over a bare arm it has to stand clear, since a bare upper arm bulges 1.3 times its underside; hair, by
-            # its shade (brightness left out: skin in shadow is still skin), only has to be above the arm's top
-            hand = np.array([any(names[g.group] == "hand." + sd and g.weight > 0.5 for g in v.groups) for v in me.vertices])
-            shade = lambda c: c / np.maximum(c.sum(axis=-1, keepdims=True), 1e-3)  # noqa: E731
-            skin_like = np.linalg.norm(shade(colour) - shade(np.median(colour[hand], axis=0)), axis=1) < 0.08 if hand.any() \
-                else np.ones(len(co), dtype=bool)
-            rise = co[:, 2] - at
-            # (and skin over a sleeve is not the arm's at any height: an ear lobe that rests on a toy's shoulder)
-            over = out & (x < lx[1]) & ~is_cloth & ((rise > 1.4 * under + 0.01) | (~skin_like & (rise > under + 0.005))
-                                                    | (sleeved & skin_like & (rise > 0.005)))
-            kept += int(over.sum())
-            arm |= out & ~over
-        if kept:
-            print(f"fit: arms, {kept} vertices over a level arm, higher than the arm is thick: left to the head (hair)")
-        mask[arm] = 0.0
-    soft = spread(body, mask, float(clothes.get("join", 0.018)))
-    mask = np.where(arm, 0.0, np.where(co[:, 2] > clothes["above"], 1.0, np.clip(soft, 0, 1)))
-    if arm.any():
-        print(f"fit: arms, {int(arm.sum())} vertices of an arm are as high as the head (arms made straight "
-              "out): kept on the arm")
+            sh, el = np.array(src["sh" + sd]), np.array(src["el" + sd])
+            out = s * (co[:, 0] - sh[0])
+            upper, lower = weights[sd]
+            arm = (upper + lower > 0.5) & (out >= 0)
+            high = arm & (co[:, 2] > clothes["below"])
+            if not high.any():
+                continue
+            # Only the upper arm shares the shoulder blend and can lie under the head.
+            near = arm & (upper > lower)
+            keep |= high & _over_upper_arm(co, colour, is_cloth, near, sh, el)
+            limit[high] = 0
+            shoulder = high & near & (out < join) & ~is_cloth
+            limit[shoulder] = 1 - out[shoulder] / join
+        limit[keep] = 1
+        if keep.any():
+            print(f"fit: arms, {keep.sum()} vertices over an upper arm kept on the head as hair or ear")
+        count = np.count_nonzero(limit < 1)
+        if count:
+            print(f"fit: arms, {count} arm vertices above `below` kept on the arm")
+
+    # Smooth the collar by distance, then restore the limits so a nearby arm and curl cannot blend.
+    mask[keep] = 1
+    soft = spread(body, np.minimum(mask, limit), join)
+    mask = np.where(keep | (co[:, 2] > clothes["above"]), 1.0, np.clip(soft, 0, 1))
+    mask = np.minimum(mask, limit)
     print("fit: clothes colour", [round(float(c), 3) for c in cloth], "head vertices", int((mask > 0.5).sum()))
     return mask
 

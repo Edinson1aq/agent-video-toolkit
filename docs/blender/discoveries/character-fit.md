@@ -34,15 +34,18 @@ can hide a finger spike or a whole arm passing through a shirt.
 - A wrist can lie inside the torso and still pass a test for joints outside the mesh. Compare with
   the outline. A difference over 12 percent of body height revealed a bad fit. A wide cuff makes
   the narrowest part of the arm an unreliable wrist marker.
-- At shoulder height a horizontal arm can be mistaken for part of the head. Trace the arm to the
-  elbow. Compare the height above its centre with the thickness below it. On a toy, check for hair
-  above bare skin and an ear above a sleeve. Compare colour proportions so shadows on an arm still
-  read as skin. Inspect the result with arms up. Leave room beside the widest part of the head,
-  including a hat, and take that extra width out of the height of the reach.
-- The fitter now keeps such an arm on the arm. A model made with its arms straight out had its forearms and hands bound to the
-  neck, because they are at the height of the chin. When the arm came down they stayed out and the sleeve stretched between
-  as a wing. The log says how many vertices were kept on the arm, and how many above it were left to the head as hair or an
-  ear. A body whose arms hang lower than `below` gets the same weights as before.
+- A level hand can sit as high as the chin. In one fit the neck held both hands in place
+  when the arms came down, stretching the sleeves into wings. The log counts arm vertices
+  above `below` and reports hair or ears kept on the head. With no arm vertex above `below`,
+  the weights stay unchanged. On a bare shoulder the change spreads over `join` metres.
+- Check curls and ears between the shoulder and elbow. The fitter measures the median radius
+  underneath the arm in 2 cm slices. A slice missing its underside borrows the arm's median.
+  A sleeve hanging 25 cm hid a curl, so the radius is capped at a fifth of the upper arm length.
+  A curl standing clear stays on the head even if black or the same colour as the shirt.
+  For closer hair or an ear on a sleeve, compare colour proportions with the underside of
+  the arm. Sampling the hand failed on gloves and cuffs. Inspect the result with arms up.
+  Leave room beside the widest part of the head, including a hat, and take that extra width
+  out of the height of the reach.
 - On an apron, coat and dress the first solid row above the shoes was the hem. A starting estimate
   for hidden hips was at least 56 percent of the distance from ankle to shoulder, with knees halfway
   from ankle to hip. A cut just above the last gap split the apron. Cutting only below the gap with
