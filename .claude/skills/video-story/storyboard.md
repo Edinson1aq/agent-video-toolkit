@@ -15,6 +15,10 @@ Go through the script once for each question.
    mind. Save the closest shot for the most important one.
 4. **What should rhyme?** Repeat a framing exactly when something has changed in it: same hill, fewer lights.
    This is the cheapest strong effect in animation, and it saves a set.
+   **It can also look like the same event.** If the viewer must know that two moments are separate, change something large: the
+   ship, the weather, the side of the frame. In one trailer two voyages years apart had almost the same picture of a boat, and
+   an AI reader of the script and board warned that a newcomer could take the second for a correction to the first. No person
+   had watched it yet.
 5. **What can stay still?** A held shot with one small change is cheap and often better. Write down what changes.
 6. **What does it cost?** Count sets, crowds, and people who appear once. Merge before drawing.
 
