@@ -16,6 +16,7 @@ Claude Code has deep knowledge in:
 | **playwright-recording** | Browser automation: record demos as video |
 | **video-design** | Visual design for video: colour by act, one data accent, type steps, a contact-sheet critique; takes direction from any design skill ([design sources](../README.md#design-sources)) |
 | **video-story** *(beta, opt in)* | Story before pictures: a brief, a spine, a script and a storyboard, each with a test it has to pass; `story_check.py` finds lines that don't fit their shots and facts with no source, and `review_page.py` makes one web page where a person watches the rough cut and says what happened |
+| **voice-casting** *(beta)* | Voices for characters: a real speaker's accent under a designed voice, blind auditions, a record of who agreed, and a recipe that keeps a voice the same across a series |
 | **qwen-edit** | AI image editing: prompting patterns and best practices |
 | **ideogram4** | AI image generation with legible text in the image: title cards, thumbnails, exact brand colors |
 | **acestep** | AI music generation: prompts, lyrics, scene presets, video integration |
@@ -254,7 +255,7 @@ uv run tools/youtube_upload.py --video out/video.mp4 --title "My video" --privac
 
 | Type | Tools | Purpose |
 |------|-------|---------|
-| **Project** | voiceover, music, music_gen, sfx, sfx_search, sync_timing, captions, align_captions, pick_takes, pick_music, audition, voice_prosody | Used during video creation workflow |
+| **Project** | voiceover, music, music_gen, sfx, sfx_search, sync_timing, captions, align_captions, pick_takes, pick_music, audition, voice_prosody, voice_convert | Used during video creation workflow |
 | **Utility** | redub, addmusic, cutdown, highlights, data_video, notebooklm_brand, locate_watermark | Quick transformations, no project needed |
 | **Cloud GPU** | image_edit, upscale, dewatermark, sadtalker, soulx, qwen3_tts, flux2, music_gen, ltx2 | AI processing via Modal or RunPod |
 | **Hosted API** | ideogram4, sixtydb_tts | Images with legible text, and a second hosted voice provider |
@@ -274,6 +275,7 @@ These tools run on a cloud GPU account of your own. Use `--cloud modal` (recomme
 
 | Tool | What It Does | Est. Cost |
 |------|--------------|-----------|
+| `voice_convert` | One voice's sound on another's accent and acting, on your own computer | free |
 | `qwen3_tts` | AI text-to-speech (9 speakers, voice cloning) | ~$0.01 |
 | `flux2` | AI image generation & editing | ~$0.02 |
 | `image_edit` | AI image editing & style transfer | ~$0.03 |

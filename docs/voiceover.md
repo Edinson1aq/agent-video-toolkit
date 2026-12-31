@@ -201,6 +201,31 @@ provider fees. Memory use depends on the reference and script. The 256 MiB cache
 setting limits reusable allocations only. If Metal is unavailable, check that
 Python runs natively and that its environment allows GPU access.
 
+## One voice on top of another
+
+`tools/voice_convert.py` keeps the accent, rhythm and acting of one recording and gives it the sound of another voice. Use it for a
+character: a designed voice with a real speaker's accent underneath, or a line you acted yourself. The method, with permission,
+auditions and what we measured, is in the [voice-casting skill](../.claude/skills/voice-casting/SKILL.md).
+
+It uses [Chatterbox](https://github.com/resemble-ai/chatterbox) voice conversion (MIT) on your own computer, in its own environment
+(about 1 GB), because it pins older versions of packages the toolkit uses. The first conversion downloads about 1 GB of weights.
+
+```bash
+uv venv --python 3.11 scratch/voice-convert/env
+uv pip install --python scratch/voice-convert/env/bin/python chatterbox-tts==0.1.7 "setuptools<81"
+scratch/voice-convert/env/bin/python tools/voice_convert.py line.wav --target bus-driver.wav --out-dir scratch/driver
+```
+
+On Windows the Python is `scratch\voice-convert\env\Scripts\python.exe`. The tool picks an NVIDIA card, Apple's GPU or the processor.
+Only Apple silicon has been tried: 30 recordings of 1 to 10 seconds took 0.6 to 7.7 seconds for each second of speech, the short ones slowest. FFmpeg must be installed.
+
+- `--check` looks at the files and stops before the model. `--model FOLDER` works offline from a folder with `s3gen.safetensors`.
+- Only the first ten seconds of the target are read.
+- It won't replace an earlier output unless you add `--overwrite`.
+- `voice-convert.json` in the output folder records the hashes, seed and version behind each file.
+- Without `setuptools<81` the watermark package may not load. The watermark is inaudible and stays in.
+- Nothing is uploaded. Use only voices whose owners have agreed.
+
 ## Qwen3-TTS (Standalone)
 
 ```bash
