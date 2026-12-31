@@ -42,6 +42,7 @@ Some cloud GPU tools upload their input first: voice cloning, talking heads, ups
 your own Cloudflare R2 bucket when you have set one up. If there is none, or the upload to it fails, they try public
 temporary file hosts, where anyone with the link can fetch the file until it expires. Setting up R2 does not by itself
 rule that out. Other tools send the input straight to your endpoint or provider. Local voice cloning on Apple silicon (`voiceover.py --provider mlx`) uploads nothing.
+Voice conversion (`voice_convert.py`) also runs on your computer and uploads nothing.
 
 Rendering on a rented GPU (Blender or Unreal, both optional and experimental) copies your scene to that machine.
 Marketplace machines belong to third parties who can read it, so use them for public scenes only.

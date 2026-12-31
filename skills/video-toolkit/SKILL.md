@@ -355,6 +355,7 @@ to use.
 | Text-free background for an overlay | `flux2.py --preset title-bg` | |
 | Motion b-roll, animate a still | `ltx2.py` (`--input` for image-to-video) | |
 | Voiceover | `voiceover.py --provider qwen3 --cloud modal --max-wpm 165`, `--provider elevenlabs`, or `--provider 60db` (`sixtydb_tts.py` standalone). For a local clone on Apple silicon use `--provider mlx --mlx-model PATH` (isolated setup in `docs/voiceover.md`) | |
+| A character's voice: a real speaker's accent under a designed voice | `voice_convert.py line.wav --target voice.wav` (local, its own environment, `docs/voiceover.md`); method in `.claude/skills/voice-casting/SKILL.md` | shifting the pitch of finished lines |
 | Talking head anyone will watch | `soulx.py` (SoulX-FlashHead Pro, Modal only) | `sadtalker.py` is drafts, or when Modal is down |
 | Music | `music_gen.py --variations 3`, then `pick_music.py` to rule takes out and `audition.py` to choose by watching | picking a take by ear alone |
 | Sound effects | `sfx.py` (ElevenLabs, generated) or `sfx_search.py` (real recordings from Freesound via Openverse, free, no key) | |

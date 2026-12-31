@@ -192,6 +192,7 @@ Read the file before using a tool in its row. Each holds the commands, the choic
 | Task | Read |
 |------|------|
 | Voiceover, 60db, local cloning on Apple silicon, a cloned voice that is flat or rushed, pronunciation | `docs/voiceover.md` |
+| Voices for two or more characters, one voice's accent under another's sound (`voice_convert.py`) | the `voice-casting` skill |
 | Scene durations, word budgets, `sync_timing.py`, TTS drift, audio-anchored timelines | `docs/timing.md` |
 | `qc.py` (project, `--render`, `--layout`, loudness), sound effects on generated movement | `docs/qc.md` |
 | Burned captions, SRT and VTT | `docs/captions.md` |

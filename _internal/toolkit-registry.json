@@ -37,6 +37,14 @@
       "created": "2026-12-29",
       "updated": "2026-12-29"
     },
+    "voice-casting": {
+      "path": ".claude/skills/voice-casting/",
+      "description": "Voices for a story with characters: a real speaker underneath for accent and acting, a designed voice on top for the sound, blind auditions, permission records and a cast.json recipe that keeps a voice the same across a series",
+      "status": "beta",
+      "note": "From one series with three characters. Conversion through tools/voice_convert.py. No audience test yet",
+      "created": "2026-12-31",
+      "updated": "2026-12-31"
+    },
     "elevenlabs": {
       "path": ".claude/skills/elevenlabs/",
       "description": "ElevenLabs audio - TTS, voice cloning, music, SFX",
@@ -1125,6 +1133,17 @@
       "guide": "narration: sd under ~2 st sounds flat, 3-4 st normal, over ~5 theatrical",
       "created": "2026-10-28",
       "updated": "2026-10-28"
+    },
+    "voice_convert": {
+      "path": "tools/voice_convert.py",
+      "description": "Put one voice on top of another with Chatterbox voice conversion, on this computer: the source keeps accent, rhythm and acting, the target gives the sound. Checks every file before the model loads and records hashes, seed and version for each output",
+      "usage": "scratch/voice-convert/env/bin/python tools/voice_convert.py LINES... --target VOICE.wav --out-dir DIR [--model FOLDER] [--device auto] [--seed 47] [--overwrite] [--check] [--json]",
+      "status": "beta",
+      "category": "project",
+      "requires": "Its own environment with chatterbox-tts 0.1.7 (docs/voiceover.md), FFmpeg",
+      "guide": "Only the first 10 s of the target are read. Don't shift pitch after converting. Method in the voice-casting skill",
+      "created": "2026-12-31",
+      "updated": "2026-12-31"
     },
     "pick_takes": {
       "path": "tools/pick_takes.py",
