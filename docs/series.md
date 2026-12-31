@@ -46,6 +46,39 @@ Write the bible before the first episode, and approve it, because every episode 
 
 The channel art is a good first draft of the bible: it already chose a palette, a type and a feel.
 
+## Lock the look in gates
+
+A series can spend months changing its look. One had four working looks in four weeks. Exploring was right. What it lacked was a
+point where a choice stops moving. Its plan for the trailer now has three, **written and not yet run**:
+
+| Gate | What is locked | Ends with |
+|---|---|---|
+| Story | Script, length, shot list | New people watch the animatic and say what happened |
+| World | One look, the cast, the voices, the theme | New people match each voice to its face |
+| Proof | How it is made, the format, how many rounds a shot gets | About 20 finished seconds, the time and money they took, and one shot made again by a fresh session |
+
+- A locked choice reopens only when a test fails or the owner says so.
+- Anything built for one video only waits for the first gate. Tests of the look don't.
+- **Check what the proof can't show.** That plan's proof cut the middle out of the trailer, so it can test the acting and the look. It
+  can't test the story: a different shot now comes before the big silence. Test the story on the whole animatic.
+
+## Read the plan against the disk before building
+
+One pre-production pack (script, board, plan, bible, 22 shots) looked finished. Four AI readers, each given one question and kept from
+the others, took a few minutes each and changed no files. None of them counts as a viewer.
+
+| Reader | Question | What it found |
+|---|---|---|
+| A second model | Where does a newcomer get lost? | Two different events looked like one |
+| Sources | What does each old text say, word for word? | A note claimed more than its source. Two unopened sources held up |
+| Assets | What does each shot need, and is it on the disk? | Eight kinds of people and creatures still to make. Three shared builds serve most shots. The rough cut's scripts could not rebuild it |
+| Season | Where do the old and new plans disagree? | A secret held for the last episode was given away in more places than the hand-off listed |
+
+- **Give one file the exact times.** The board rounded them, the script cut the fraction off, and six shots disagreed by a second.
+- **Measure the voices again after the owner picks.** The plan's warning about two similar voices described one that had been replaced.
+- **Date every "still open".** Two hand-offs disagreed about whether a voice had been chosen.
+- **Don't trust a hand-off's list as complete.** Ask the reader to check each item in it and to look for more.
+
 ## Build a library, not everything per episode
 
 Characters and places recur, so make each once, get it approved, and reuse it; per episode, make only what
